@@ -78,7 +78,7 @@ button.tile{display:flex;flex-direction:column;justify-content:flex-start;align-
 .tab.on{color:var(--text);border-bottom-color:var(--acc);background:var(--panel)}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.box h4{margin:0;padding:10px 12px;font-size:11px;letter-spacing:.04em;color:var(--mut);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
-.box .lst{max-height:250px;overflow:auto}.li{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer}.li:hover{background:var(--accs)}.li.hl-due{background:rgba(34,197,94,.12);box-shadow:inset 3px 0 var(--good)}.li.hl-soon{background:rgba(250,204,21,.09);box-shadow:inset 3px 0 var(--warn)}.li .g{flex:1;min-width:0}.li small{display:block;color:var(--mut);font-size:10.5px}
+.box .lst{max-height:250px;overflow:auto}.li{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer}.li:hover{background:var(--accs)}.li .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.li .rt .chip{white-space:nowrap}.li.hl-due{background:rgba(34,197,94,.12);box-shadow:inset 3px 0 var(--good)}.li.hl-soon{background:rgba(250,204,21,.09);box-shadow:inset 3px 0 var(--warn)}.li .g{flex:1;min-width:0}.li small{display:block;color:var(--mut);font-size:10.5px}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.sp{flex:1}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
 .ov{position:fixed;inset:0;background:rgba(5,8,14,.65);display:grid;place-items:center;z-index:50;padding:16px}
@@ -573,7 +573,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.0',APP_D='Dec 11, 2026';
+const APP_V='1.1',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -637,7 +637,7 @@ function vSched(st){
   const li=(c,r,main,sub,right)=>`<div class="li" data-edit="1" data-c="${c}" data-i="${esc(r.id)}">${tagOf(r.office)}<div class="g">${main}${sub?`<small>${sub}</small>`:''}</div>${right||''}</div>`;
   const hr=h=>{let right='',cls='';if(h.start){const d=dayNum(h.start);right=d>=1?`<span class="chip c-info">Day ${d} of ${CF.onboard} (${CF.onboard-d} left)</span>`:`<span class="chip">Starts ${mdy(h.start)}</span>`;
     if(d>=1){const el=d-1,pp=person(h.name),paid=(pp&&pp.bpaid)||{},n=BON.find(n=>!paid[n]&&el>=n&&el<=n+14),up=BON.find(n=>!paid[n]&&el<n&&n-el<=7);
-      if(n){right=`<span class="chip c-good" title="Reached ${n} days. Mark it paid under Menu, Bonus Milestones.">\u2605 ${n}-day bonus due</span> `+right;cls=' hl-due'}else if(up){right=`<span class="chip c-warn">${n===undefined?up:up}-day bonus in ${up-el} day${up-el===1?'':'s'}</span> `+right;cls=' hl-soon'}}}else right='<span class="chip c-warn">Start date needed</span>';return li('hires',h,esc(h.name),h.note?esc(h.note):'',right).replace('class="li"','class="li'+cls+'"')};
+      if(n){right=`<span class="chip c-good" title="Reached ${n} days. Mark it paid under Menu, Bonus Milestones.">\u2605 ${n}-day bonus due</span>`+right;cls=' hl-due'}else if(up){right=`<span class="chip c-warn">${up}-day bonus in ${up-el} day${up-el===1?'':'s'}</span>`+right;cls=' hl-soon'}}}else right='<span class="chip c-warn">Start date needed</span>';return li('hires',h,esc(h.name),h.note?esc(h.note):'',`<div class="rt">${right}</div>`).replace('class="li"','class="li'+cls+'"')};
   const crews=st.cr.filter(c=>(U.client==='all'||c.client===U.client)&&(U.cf==='all'||(U.cf==='open'?!filled(c):U.cf==='gsf'?!!c.gsf:filled(c)))&&(!skf||[c.lead,c.flagger,c.backup].map(nm).some(hasSk))&&hit(nm(c.lead),nm(c.flagger),c.client,nm(c.backup),c.vehicle,c.units,c.notes,OFFN(c.office),'crew '+c.num));
   const order=S.offices.map(o=>o.id);crews.sort((a,b)=>a.num-b.num||order.indexOf(a.office)-order.indexOf(b.office));
   const clients=[...new Set(S.crews.map(c=>c.client).filter(Boolean))].sort();
