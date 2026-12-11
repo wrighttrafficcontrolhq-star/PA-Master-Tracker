@@ -192,10 +192,10 @@ function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.so
 function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','eq','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
 
 /* ---------- settings (stored in the shared 'settings' record, written by admins) ---------- */
-const CFGDEF={ctl:{inspDays:60,docDays:30,onboard:90},
+const CFGDEF={ctl:{inspDays:60,docDays:30,onboard:90,certWarn:30,certUrg:14},
   lists:{clients:[],skills:['Driver','Non-Driver','GSF Trained','One Man GSF','DOT','Crew Lead','Crew Lead in Training','OOS','Traveling','POV','Field Supervisor','OM'],certs:['UGI','GSF','ATTSA','TMA','TCS','TCC','MD','PDOT'],eqcats:['Arrow Board','Light Tower','Message Board','Base Station','Portable Light'],invtypes:['Paint','Glass Beads','RPM','Other'],superroles:['OM','OA','FS','DOT Manager']},
   perms:{om:{add:true,edit:true,del:true},dispatcher:{add:true,edit:true,del:true}},deftab:'sched'};
-let _cfg=null,CF={inspDays:60,docDays:30,onboard:90};
+let _cfg=null,CF={inspDays:60,docDays:30,onboard:90,certWarn:30,certUrg:14};
 function cfgGet(){if(_cfg)return _cfg;const c=SET.cfg||{},P=c.perms||{};
   return _cfg={ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},skemg:c.skemg||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
 function applyCfg(){_cfg=null;const c=cfgGet();CF=c.ctl;[[SKILLS,c.lists.skills],[CERTS,c.lists.certs],[EQCATS,c.lists.eqcats],[INVTYPES,c.lists.invtypes],[SUPROLES,c.lists.superroles]].forEach(([a,b])=>a.splice(0,a.length,...b))}
@@ -233,6 +233,8 @@ function staffUnassigned(pe){const onCrew=new Set();S.crews.forEach(c=>['lead','
   const sup=new Set(S.supers.map(s=>stripName(s.name).toLowerCase())),hire=new Set(S.hires.map(h=>h.name.toLowerCase()));
   return new Set(pe.filter(p=>!onCrew.has(p.name.toLowerCase())&&!sup.has(p.name.toLowerCase())&&!hire.has(p.name.toLowerCase())&&!p.name.startsWith('(Unassigned')).map(p=>p.id))}
 function expInfo(d){if(!d)return null;const t=new Date(d+'T23:59:59');if(isNaN(t))return null;const days=Math.ceil((t-TODAY())/864e5);return days<0?{k:'over',days}:days<=CF.docDays?{k:'soon',days}:null}
+function certInfo(p){const x=p.certexp||{};return(p.certs||[]).map(c=>{const d=x[c];if(!d)return null;const t=new Date(d+'T23:59:59');if(isNaN(t))return null;const days=Math.ceil((t-TODAY())/864e5);const k=days<0?'over':days<=CF.certUrg?'urg':days<=CF.certWarn?'soon':null;return k?{c,d,days,k}:null}).filter(Boolean)}
+const certCls=k=>k==='soon'?'c-warn':'c-bad';const certTxt=i=>i.k==='over'?`${i.c} expired ${mdy(i.d)}`:`${i.c} expires in ${i.days} day${i.days===1?'':'s'} (${mdy(i.d)})`;
 const expStyle=d=>{const e=expInfo(d);return e?` style="border-color:var(--${e.k==='over'?'bad':'warn'})"`:''};
 const offTag=n=>n&&offToday(n)?` <span class="chip c-warn" title="${esc(offWhy(n).map(r=>r.t).join(', '))}">Off ${schedDay()}</span>`:'';
 const noteTag=n=>{const p=n&&person(n);return p&&p.note&&canSee('note')?` <span class="chip c-info" title="${esc(p.note)}">Note: ${esc(p.note.length>28?p.note.slice(0,27)+'…':p.note)}</span>`:''};
@@ -318,6 +320,7 @@ function attnHTML(st){const items=[];
   st.ve.forEach(v=>{const i=inspInfo(v.insp),bad=vAlert(v),oos=v.status==='OOS';if(!bad&&!oos)return;const crit=['over','oos','nostk'].includes(i.k)||oos;
     items.push({s:crit?0:1,c:'vehicles',r:v,main:v.unit,sub:bad?i.label:'Out of service',cls:bad?i.cls:'c-bad',kind:'Vehicle'})});
   st.ve.forEach(v=>[['ins','Insurance card'],['reg','Registration']].forEach(([f,l])=>{const e=expInfo(v[f]);if(!e)return;items.push({s:e.k==='over'?0:1,c:'vehicles',r:v,main:v.unit,sub:`${l} ${e.k==='over'?'expired':'due in '+e.days+'d'}`,cls:e.k==='over'?'c-bad':'c-warn',kind:'Vehicle'})}));
+  st.pe.filter(q=>!(q.skills||[]).includes('OOS')).forEach(q=>certInfo(q).forEach(i=>items.push({s:i.k==='soon'?1:0,c:'people',r:q,main:q.name,sub:certTxt(i),cls:certCls(i.k),kind:'Certification'})));
   st.inv.forEach(r=>{const s=invStatus(r);if(s.t==='OK')return;items.push({s:s.t==='Empty'?0:1,c:'inventory',r,main:r.item,sub:`${s.t} · ${r.onhand} ${r.unit}`,cls:s.c,kind:'Stock'})});
   if(!items.length)return '<div class="banner" style="border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)">✓ Nothing needs attention right now.</div>';
   const order=S.offices.map(o=>o.id);items.sort((a,b)=>a.s-b.s||order.indexOf(a.r.office)-order.indexOf(b.r.office)||String(a.main).localeCompare(String(b.main)));
@@ -327,6 +330,7 @@ function attnHTML(st){const items=[];
 /* ---------- reports (print or CSV) ---------- */
 const yn=v=>v?'Yes':'No';
 const REPORTS={
+ certexp:{name:'Certification expirations',head:['Employee','Certification','Expires','Days left','Status'],list:()=>S.people.filter(q=>!(q.skills||[]).includes('OOS')).flatMap(q=>certInfo(q).map(i=>({...q,__i:i}))).sort((a,b)=>a.__i.days-b.__i.days),row:q=>[q.name,q.__i.c,mdy(q.__i.d),q.__i.days<0?'Expired':q.__i.days,q.__i.k==='over'?'Expired':q.__i.k==='urg'?'Urgent':'Warning']},
  emerg:{name:'Emergency work availability',head:['Name','Emergency skills','Available days','Phone number'],list:()=>S.people.filter(isEmg).sort((a,b)=>String(a.name).localeCompare(String(b.name))),row:p=>[p.name,emgSk(p).join(', '),(p.days&&p.days.length)?p.days.join(' '):'Any day',p.phone]},
  bonus:{name:'Bonus milestones (30/60/90 days)',head:['Employee','Start date','Days employed','30-day','60-day','90-day'],list:()=>bonusList().map(r=>({...r.p,__r:r})),row:p=>{const r=p.__r;return[p.name,mdy(p.start),r.days,...r.ms.map(bonTxt)]}},
  crews:{name:'Crew roster',head:['Crew #','Crew lead','Flagger','Backup flagger','Preferred client','Vehicle','GSF','GSF units','Notes'],list:()=>S.crews.slice().sort((a,b)=>a.num-b.num),row:c=>[c.num,nm(c.lead),nm(c.flagger),nm(c.backup),c.client,c.vehicle,yn(c.gsf),c.units,c.notes]},
@@ -357,7 +361,7 @@ function openBonus(){let f=U.bf||'due';const canMark=ME&&(isAdmin()||ME.role==='
     $$('[data-bp]').forEach(b=>b.onclick=()=>setPaid(b,true));$$('[data-bu]').forEach(b=>b.onclick=()=>setPaid(b,false))};
   modal(`<div style="display:flex;justify-content:space-between"><h2>Bonus milestones</h2><button class="ico" data-close aria-label="Close">\u2715</button></div><p class="mut" style="font-size:12px;margin:0 0 8px">New employees reaching 30, 60 and 90 days from their start date${U.office!=='all'?' \u00b7 '+esc(OFFN(U.office)):' \u00b7 all your offices'}. ${canMark?'Mark a bonus paid once it goes out.':'Only an admin or Ops Manager can mark bonuses paid.'}</p><div id="bnb"></div><div class="ft"><button class="btn" id="bnr">${ic('print')} Print / CSV</button><button class="btn" data-close>Close</button></div>`,'wx',()=>{draw();$('#bnr').onclick=()=>{closeModal();openReport('all');const k=$('#rk');if(k){k.value='bonus';k.onchange()}}})}
 const REPCOLL={crews:'crews',vehicles:'vehicles',staff:'people',inventory:'inventory',gsf:'gsf'};
-const REPTAB={crews:'sched',vehicles:'veh',staff:'pers',inventory:'inv',gsf:'gsf',daily:'sched',bonus:'pers',emerg:'pers'};
+const REPTAB={crews:'sched',vehicles:'veh',staff:'pers',inventory:'inv',gsf:'gsf',daily:'sched',bonus:'pers',emerg:'pers',certexp:'pers'};
 function buildReport(kind,off){if(kind==='daily')return buildDaily(off);const R=REPORTS[kind],order=S.offices.map(o=>o.id);const one=off!=='all';
   const list=R.list().filter(r=>allowed(r.office)&&tabOn(r.office,REPTAB[kind])&&(!one||r.office===off));
   if(!one)list.sort((a,b)=>order.indexOf(a.office)-order.indexOf(b.office));
@@ -496,7 +500,7 @@ const SCHEMA={
  vehicles:{name:'Vehicle',f:[['office','Office','office'],['unit','Vehicle'],['insp','Inspection (M/YY)'],['roads','Roads','bool'],['verizon','Verizon','bool'],['plate','License plate'],['ins','Insurance card','date'],['reg','Registration','date'],['status','Status',['Assigned','Unassigned','OOS']],['spare','Spare keys','bool'],['notes','Notes','area']]},
  gsf:{name:'GSF unit',f:[['office','Office','office'],['unit','Unit #'],['status','Status',['','Assigned','Unassigned','Transferring','OOS']],['crew','Assigned crew #','num'],['details','Details']]},
  equipment:{name:'Equipment',f:[['office','Office','office'],['cat','Category',EQCATS],['unit','Unit ID'],['status','Status',['','Operable','OOS','Assigned','Unassigned']],['details','Details']]},
- people:{name:'Person',f:[['office','Office','office'],['name','Employee name'],['skills','Skills','multi',SKILLS],['start','Start date','date'],['certs','Certifications','multi',CERTS],['days','Available days (none = any day)','multi',DAYS],['cp','Company phone','bool'],['phone','Phone number'],['imei','IMEI'],['serial','Phone serial number'],['fuel','Fuel PIN'],['fob','Key fob'],['note','Notes (shown to dispatchers)']]},
+ people:{name:'Person',f:[['office','Office','office'],['name','Employee name'],['skills','Skills','multi',SKILLS],['start','Start date','date'],['certs','Certifications','multi',CERTS],['certexp','Certification expiration dates','certexp'],['days','Available days (none = any day)','multi',DAYS],['cp','Company phone','bool'],['phone','Phone number'],['imei','IMEI'],['serial','Phone serial number'],['fuel','Fuel PIN'],['fob','Key fob'],['note','Notes (shown to dispatchers)']]},
  supers:{name:'Supervisor',f:[['office','Office','office'],['name','Name'],['role','Role',SUPROLES],['vehicle','Vehicle'],['gsf','GSF','bool']]},
  hires:{name:'New employee',f:[['office','Office','office'],['name','Name'],['start','Start date','date'],['note','Note']]},
  flaggers:{name:'Unassigned flagger',f:[['office','Office','office'],['name','Name']]},
@@ -523,12 +527,14 @@ function openEdit(c,id,pre){const sc=SCHEMA[c],fl=fieldsOf(c);if(ME&&ME.role==='
     else if(t==='client')inp=`<select name="${k}" data-client="1">${clientOpts(v).map(([x,l])=>`<option value="${esc(x)}"${x===(v||'')?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
     else if(t==='veh')inp=`<select name="${k}" data-veh="1">${vehOpts(row.office,v).map(([x,l])=>`<option value="${esc(x)}"${x===(v||'')?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
     else if(t==='person')inp=`<select name="${k}" data-person="1">${personOpts(row.office,nm(v),o).map(([x,l])=>`<option value="${esc(x)}"${x===nm(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+    else if(t==='certexp')inp=`<div id="cxw">${CERTS.map(x=>`<div class="cxr" data-cx="${esc(x)}" style="display:${(row.certs||[]).includes(x)?'flex':'none'};gap:8px;align-items:center;margin-bottom:4px"><span style="width:70px">${esc(x)}</span><input type="date" name="cx_${esc(x)}" value="${esc((row.certexp||{})[x]||'')}" aria-label="${esc(x)} expiration date"></div>`).join('')}<div class="mut" style="font-size:11px">Tick a certification above, then enter the date it expires. Leave blank if it does not expire.</div></div>`;
     else if(t==='area')inp=`<textarea name="${k}" rows="2">${esc(v)}</textarea>`;
     else inp=`<input name="${k}" type="${t==='num'?'number':t==='date'?'date':'text'}" value="${esc(v??'')}">`;
     return `<div class="f"><label>${l}</label>${inp}</div>`}).join('');
   modal(`<h2>${isNew?'Add':'Edit'} ${sc.name.toLowerCase()}</h2><form id="ef">${body}<div class="ft">${isNew?'':(can('del')?'<button type="button" class="btn dng" id="edel">Delete</button>':'')+(isAdmin()&&HIST_OK?'<button type="button" class="btn" id="ehist">History</button>':'')+'<span class="sp"></span>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>${isNew||!CM_OK?'':`<div class="cmts"><h3>${ic('chat')} Notes thread</h3><div id="cml">${cmList(c,id)}</div>${ME.role==='viewer'?'':'<div class="cmf"><input id="cmi" placeholder="Add a note (e.g. waiting on a part)" maxlength="500"><button type="button" class="btn pri sm" id="cmp">Post</button></div>'}</div>`}`,'',()=>{wireExtras(c,id,row,isNew);
+    $$('input[name=certs]',$('#ef')).forEach(cb=>cb.onchange=()=>{const r=$('.cxr[data-cx="'+cb.value+'"]');if(r)r.style.display=cb.checked?'flex':'none'});
     $('#ef').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const n={...row};
-      fl.forEach(([k,l,t])=>{if(t==='tabs'){if(isAdmin()){const a=fd.getAll(k);if(a.length)n[k]=a;else delete n[k]}return}if(t==='multi')n[k]=fd.getAll(k);else if(t==='bool')n[k]=fd.get(k)==='1';else if(t==='num'){const x=fd.get(k);n[k]=x===''?((k==='reorder'||k.startsWith('x_'))?'':0):+x}else n[k]=fd.get(k)??''});
+      fl.forEach(([k,l,t])=>{if(t==='tabs'){if(isAdmin()){const a=fd.getAll(k);if(a.length)n[k]=a;else delete n[k]}return}if(t==='certexp'){const m={};(n.certs||[]).forEach(x=>{const v=fd.get('cx_'+x);if(v)m[x]=v});n[k]=m;return}if(t==='multi')n[k]=fd.getAll(k);else if(t==='bool')n[k]=fd.get(k)==='1';else if(t==='num'){const x=fd.get(k);n[k]=x===''?((k==='reorder'||k.startsWith('x_'))?'':0):+x}else n[k]=fd.get(k)??''});
       if(c==='offices'&&isNew){n.id=(n.tag||uid()).toLowerCase().replace(/[^a-z0-9]+/g,'')||uid()}
       if(put(c,n,isNew?'add':'edit'))closeModal()};
     const d=$('#edel');if(d)d.onclick=()=>{if(confirm('Delete this record? You can undo it for a few seconds afterwards.')){del(c,id);closeModal()}}})}
@@ -576,7 +582,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.5',APP_D='Dec 11, 2026';
+const APP_V='1.6',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -695,7 +701,7 @@ function vInv(st){const sum=(item,unit)=>st.inv.filter(i=>i.item===item&&i.unit=
   <div class="tw"><table><thead><tr><th>Office</th><th>Item</th><th>Unit</th><th>On Hand</th><th>Reorder At</th><th>Status</th><th>Location / Notes</th><th>Update Stock</th></tr></thead><tbody>${rows.map(i=>{const s=invStatus(i);return `<tr><td>${tagOf(i.office)}</td><td><span class="dot" style="background:${i.item.startsWith('Yellow')?'#facc15':i.item.startsWith('White')?'#fff':'var(--acc)'};border:1px solid var(--line)"></span><b>${esc(i.item)}</b> <span class="chip">${esc(i.type)}</span></td><td>${esc(i.unit)}</td><td class="mono"><b>${esc(i.onhand)}</b></td><td>${ed('inventory',i.id,'reorder',i.reorder,{t:'num'})}</td><td><span class="chip ${s.c}">${s.t}</span></td><td>${ed('inventory',i.id,'notes',i.notes)}</td>
    <td style="white-space:nowrap"><button class="btn sm" data-stk="in" data-i="${esc(i.id)}">${ic('dn')} Receive</button> <button class="btn sm" data-stk="out" data-i="${esc(i.id)}">${ic('up')} Use</button> <button class="ico" data-stk="cnt" data-i="${esc(i.id)}" title="Count">${ic('cnt')}</button> ${editBtn('inventory',i.id)}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:22px 0 8px;font-size:14px">Stock Activity</h3><div class="tw"><table><thead><tr><th>When</th><th>Office</th><th>Item</th><th>Type</th><th>Change</th><th>Balance</th><th>By</th><th>Note / Job</th></tr></thead><tbody>${stock.length?stock.map(s=>`<tr><td>${fmtDT(s.ts)}</td><td>${tagOf(s.office)}</td><td>${esc(s.item)} <span class="mut">${esc(s.unit)}</span></td><td>${esc(s.kind)}</td><td class="mono">${s.change>0?'+':''}${s.change}</td><td class="mono">${s.balance}</td><td>${esc(s.by)}</td><td>${esc(s.note)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No stock changes recorded yet. Use Receive, Use or Count to log one.</td></tr>'}</tbody></table></div>`}
-function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,emg:isEmg,unas:p=>UNAS.has(p.id),cp:p=>p.cp,oos:p=>(p.skills||[]).includes('OOS'),fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
+function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,emg:isEmg,cx:p=>!(p.skills||[]).includes('OOS')&&certInfo(p).length>0,unas:p=>UNAS.has(p.id),cp:p=>p.cp,oos:p=>(p.skills||[]).includes('OOS'),fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
   const pc=U.pcf||{},lc=x=>String(x||'').toLowerCase(),has=v=>v&&v!=='N/A';
   const PF=p=>{if(pc.office&&p.office!==pc.office)return false;if(pc.name&&pc.name.trim()&&!lc(p.name).includes(lc(pc.name).trim()))return false;if(pc.skill&&!(p.skills||[]).includes(pc.skill))return false;if(pc.cert&&!(p.certs||[]).includes(pc.cert))return false;
     if(pc.day){const d=p.days||[];if(d.length&&!d.includes(pc.day))return false}if(pc.cp&&(pc.cp==='y')!==!!p.cp)return false;
@@ -703,7 +709,7 @@ function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,emg:i
     for(const k of ['fuel','fob'])if(pc[k]&&(pc[k]==='y')!==!!has(p[k]))return false;return true};
   const nF=Object.values(pc).filter(v=>v&&String(v).trim()).length;
   const rows=st.pe.filter(F[U.pf]||F.all).filter(PF).filter(p=>U.skill==='all'||p.skills.includes(U.skill)).filter(p=>hit(p.name,p.note,p.phone,p.imei,p.serial,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
-  const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['unas','Unassigned',UNAS.size],...(Object.values(cfgGet().skemg||{}).some(Boolean)?[['emg','Emergency available',st.pe.filter(isEmg).length]]:[]),['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
+  const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['unas','Unassigned',UNAS.size],...(st.pe.some(p=>certInfo(p).length)?[['cx','Certs expiring',st.pe.filter(p=>!(p.skills||[]).includes('OOS')&&certInfo(p).length).length]]:[]),...(Object.values(cfgGet().skemg||{}).some(Boolean)?[['emg','Emergency available',st.pe.filter(isEmg).length]]:[]),['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
   const sk={Driver:'c-info','Non-Driver':'','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info',POV:'',  'Field Supervisor':'c-good',OM:'c-acc'};
   const mk=v=>!v?'<span class="mut">—</span>':(U.mask&&v!=='N/A'?'••••':`<span class="mono">${esc(v)}</span> <button class="ico" data-copy="${esc(v)}" title="Copy">${ic('copy')}</button>`);
   return `<div class="bar">${ch.map(([k,l,n])=>`<button class="pill ${U.pf===k?'on':''}" data-pf="${k}">${l}${n!=null?` (${n})`:''}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-pcfclear="1"${nF||U.pf!=='all'||U.skill!=='all'?'':' disabled'}>✕ Clear Filters${nF?' ('+nF+')':''}</button><button class="btn sm" id="mk">${ic(U.mask?'eye':'eyeoff')} ${U.mask?'Show':'Mask'} PINs</button>${plus('people','Add Person').replace('btn sm','btn pri')}</div>
@@ -715,7 +721,7 @@ function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,emg:i
   ${rows.map(p=>{const oos=p.skills.includes('OOS');return `<tr class="${oos?'oos':''}"><td>${sel('people',p.id,'office',p.office,officeOpts())}</td><td><b style="${oos?'color:var(--bad)':''}">${esc(p.name)}</b></td>
    <td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${p.skills.map(s=>`<span class="chip ${skCls(s)}">${esc(s)}</span>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" style="font-weight:700;min-width:24px;justify-content:center;font-size:14px" data-skadd="${esc(p.id)}" title="Add or remove skills">+</button></div></td>
    <td><input type="date" data-ch="1" data-c="people" data-i="${esc(p.id)}" data-f="start" value="${esc(p.start)}" aria-label="Start date"><div class="mut" style="font-size:10px">${tenure(p.start)}</div></td>
-   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit certifications">${p.certs.map(c=>`<span class="chip c-acc">${esc(c)}</span>`).join('')||'<span class="mut">Certs +</span>'}</div></td>
+   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit certifications">${p.certs.map(c=>{const i=certInfo(p).find(z=>z.c===c);return i?`<span class="chip ${certCls(i.k)}" title="${esc(certTxt(i))}">${esc(c)} \u00b7 ${i.k==='over'?'expired':i.days+'d'}</span>`:`<span class="chip c-acc"${(p.certexp||{})[c]?` title="Expires ${mdy(p.certexp[c])}"`:''}>${esc(c)}</span>`}).join('')||'<span class="mut">Certs +</span>'}</div></td>
    <td>${dayPick(p)}</td>
    <td>${tg('people',p.id,'cp',p.cp,'yn')}</td><td class="mono">${ed('people',p.id,'phone',p.phone)}</td><td class="mono" style="font-size:11px">${ed('people',p.id,'imei',p.imei)}</td><td class="mono" style="font-size:11px">${p.cp||p.serial?ed('people',p.id,'serial',p.serial):'<span class="mut">—</span>'}</td><td>${mk(p.fuel)}</td><td>${mk(p.fob)}</td><td>${ed('people',p.id,'note',p.note)}</td><td>${editBtn('people',p.id)}</td></tr>`}).join('')}</tbody></table></div>`}
 
@@ -901,6 +907,8 @@ function sCtl(C){const r=(id,l,sub,v,max)=>`<div class="sset"><label for="${id}"
   return `<p class="mut" style="font-size:12px">These control what counts as "due soon" across the whole app: the dashboard, the Needs Attention list, the Summary page, reports and the alert emails.</p>
    ${r('cf-insp','Inspection due-soon window (days)','A vehicle shows "Due soon" this many days before its inspection month ends.',C.ctl.inspDays,365)}
    ${r('cf-doc','Insurance / registration window (days)','Warn this many days before an insurance card or registration date.',C.ctl.docDays,365)}
+   ${r('cf-cw','Certification warning (days before it expires)','Shows a yellow warning this many days before a certification expires.',C.ctl.certWarn,365)}
+   ${r('cf-cu','Certification urgent (days before it expires)','Turns red and urgent this many days before it expires, and after it has expired.',C.ctl.certUrg,365)}
    ${r('cf-onb','New employee onboarding length (days)','Shows "Day 12 of N" for new employees.',C.ctl.onboard,365)}
    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-cfsave="1">Save</button><button class="btn" data-cfreset="1">Reset to standard (${CFGDEF.ctl.inspDays} / ${CFGDEF.ctl.docDays} / ${CFGDEF.ctl.onboard})</button></div>`}
 const LISTDEFS=[['clients','Preferred clients (crew drop-down)'],['skills','Skills (tags on people)'],['certs','Certifications'],['eqcats','Equipment categories'],['invtypes','Inventory types'],['superroles','Supervisor roles']];
@@ -926,7 +934,7 @@ function sDef(C){return `<p class="mut" style="font-size:12px">Which section ope
 document.addEventListener('change',e=>{const t=e.target;if(U.page==='settings'&&t.dataset.skemg!==undefined){const C=cfgGet();saveCfg({skemg:{...C.skemg,[t.dataset.skemg]:t.checked}});return}if(U.page!=='settings'||t.dataset.skcol===undefined)return;const C=cfgGet();saveCfg({skcol:{...C.skcol,[t.dataset.skcol]:t.value}})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='settings')return;const d=b.dataset,C=cfgGet();
   if(d.stab){U.stab=d.stab;render()}
-  else if(d.cfsave){const g=id=>Math.round(+$(id).value);const v={inspDays:g('#cf-insp'),docDays:g('#cf-doc'),onboard:g('#cf-onb')};if(Object.values(v).some(x=>!(x>=1&&x<=365))){toast('Enter whole numbers from 1 to 365');return}saveCfg({ctl:v});toast('Saved')}
+  else if(d.cfsave){const g=id=>Math.round(+$(id).value);const v={inspDays:g('#cf-insp'),docDays:g('#cf-doc'),onboard:g('#cf-onb'),certWarn:g('#cf-cw'),certUrg:g('#cf-cu')};if(v.certUrg>v.certWarn){toast('Urgent days must be the same as or fewer than the warning days');return}if(Object.values(v).some(x=>!(x>=1&&x<=365))){toast('Enter whole numbers from 1 to 365');return}saveCfg({ctl:v});toast('Saved')}
   else if(d.cfreset){saveCfg({ctl:{...CFGDEF.ctl}});toast('Back to the standard rules')}
   else if(d.ladd){const k=d.ladd,v=$('#ln-'+k).value.trim();if(!v)return;if(C.lists[k].some(x=>x.toLowerCase()===v.toLowerCase())){toast('That is already on the list');return}saveCfg({lists:{...C.lists,[k]:[...C.lists[k],v]}})}
   else if(d.lrm){const [k,i]=d.lrm.split(':'),name=C.lists[k][+i];if(!confirm(`Remove "${name}" from this list? Records that already use it keep it.`))return;saveCfg({lists:{...C.lists,[k]:C.lists[k].filter((_,x)=>x!==+i)}})}
