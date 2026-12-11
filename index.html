@@ -301,7 +301,8 @@ function attnHTML(st){const items=[];
   if(!items.length)return '<div class="banner" style="border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)">✓ Nothing needs attention right now.</div>';
   const order=S.offices.map(o=>o.id);items.sort((a,b)=>a.s-b.s||order.indexOf(a.r.office)-order.indexOf(b.r.office)||String(a.main).localeCompare(String(b.main)));
   const crit=items.filter(x=>x.s===0).length,show=U.attnAll?items:items.slice(0,8);
-  return `<div class="box attn" style="margin:14px 0"><h4><span>${ic('warn')} NEEDS ATTENTION (${items.length})${crit?` · <span style="color:var(--bad)">${crit} urgent</span>`:''}</span>${items.length>8?`<button class="btn sm" data-attn="1">${U.attnAll?'Show less':'Show all '+items.length}</button>`:''}</h4><div class="lst" style="max-height:none">${show.map(x=>`<div class="li" data-edit="1" data-c="${x.c}" data-i="${esc(x.r.id)}">${tagOf(x.r.office)}<div class="g">${esc(x.kind)} <b>${esc(x.main)}</b></div><span class="chip ${x.cls}">${esc(x.sub)}</span></div>`).join('')}</div></div>`}
+  const open=!!U.attnOpen;
+  return `<div class="box attn" style="margin:10px 0"><h4 style="cursor:pointer;padding:8px 12px" data-attnopen="1" aria-expanded="${open}"><span>${ic('warn')} NEEDS ATTENTION (${items.length})${crit?` · <span style="color:var(--bad)">${crit} urgent</span>`:''}</span><span style="display:flex;gap:8px;align-items:center">${open&&items.length>8?`<button class="btn sm" data-attn="1">${U.attnAll?'Show less':'Show all '+items.length}</button>`:''}<button class="btn sm" data-attnopen="1">${open?'Hide':'View'}</button></span></h4>${open?`<div class="lst" style="max-height:none">${show.map(x=>`<div class="li" data-edit="1" data-c="${x.c}" data-i="${esc(x.r.id)}">${tagOf(x.r.office)}<div class="g">${esc(x.kind)} <b>${esc(x.main)}</b></div><span class="chip ${x.cls}">${esc(x.sub)}</span></div>`).join('')}</div>`:''}</div>`}
 /* ---------- reports (print or CSV) ---------- */
 const yn=v=>v?'Yes':'No';
 const REPORTS={
@@ -704,7 +705,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches(
   if(!t.matches||!t.matches('#ef select[name="office"]'))return;const f=t.closest('form');
   f.querySelectorAll('select[data-veh]').forEach(sl=>{sl.innerHTML=vehOpts(t.value,'').map(([x,l])=>`<option value="${esc(x)}">${esc(l)}</option>`).join('')});
   f.querySelectorAll('select[data-person]').forEach(sl=>{const cur=sl.value;sl.innerHTML=personOpts(t.value,'',sl.name==='lead'?'Crew Lead':'').map(([x,l])=>`<option value="${esc(x)}">${esc(l)}</option>`).join('');sl.value='';if(cur&&[...sl.options].some(o=>o.value===cur))sl.value=cur})});
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed],[data-edit]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed],[data-edit],[data-attnopen]');if(!t)return;const d=t.dataset;
   if(d.shoff){U.showOff=!U.showOff;render();return}
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
@@ -712,7 +713,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
   if(d.skill){U.skill=(d.skill===U.skill||d.skill==='all')?'all':d.skill;render()}else if(d.off){U.office=d.off;const oo=S.offices.find(x=>x.id===d.off);if(oo&&oo.deftab&&tabOn(oo,oo.deftab))U.tab=oo.deftab;render()}else if(d.addoff){openEdit('offices')}else if(d.tab){U.tab=d.tab;render()}else if(d.goalert){U.tab='veh';U.vf='alert';render()}
   else if(d.vf){U.vf=d.vf;render()}else if(d.gf){U.gf=d.gf;render()}else if(d.pf){U.pf=d.pf;render()}else if(d.inv){U.inv=d.inv;render()}
-  else if(d.rep){openReport(d.rep)}else if(d.attn){U.attnAll=!U.attnAll;render()}else if(d.add){openEdit(d.add)}else if(d.edit&&d.c){openEdit(d.c,d.i)}else if(d.stk){stockDlg(d.stk,d.i)}
+  else if(d.rep){openReport(d.rep)}else if(d.attn){U.attnAll=!U.attnAll;render()}else if(d.attnopen){U.attnOpen=!U.attnOpen;render()}else if(d.add){openEdit(d.add)}else if(d.edit&&d.c){openEdit(d.c,d.i)}else if(d.stk){stockDlg(d.stk,d.i)}
   else if(d.copy){try{navigator.clipboard.writeText(d.copy);toast('Copied')}catch{}}
   else if(t.id==='mk'){U.mask=!U.mask;render()}
   else if(d.tg){const r=find(d.c,d.i);if(r)put(d.c,{...r,[d.f]:!r[d.f]},'edit',(r.name||r.unit||'')+' '+d.f)}
