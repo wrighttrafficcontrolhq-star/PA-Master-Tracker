@@ -542,7 +542,7 @@ function renderLogin(msg,ok){shell(`<p class="mut" style="font-size:12px;margin:
   <div class="f" style="grid-template-columns:1fr"><label class="mut" for="lp">Password</label><input id="lp" type="password" required autocomplete="current-password" style="width:100%"></div>
   <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer"><input type="checkbox" id="rm"${ls.get('email')?' checked':''}> Remember my email</label><p style="color:var(--${ok?'good':'bad'});min-height:18px;font-size:12px;margin:8px 0 0" id="lm">${esc(msg||'')}</p>
   <button class="btn pri" id="lg" style="width:100%;justify-content:center;margin-top:4px">${ic('lock')} Sign in</button></form>
-  <button class="btn ghost sm" id="fp" style="margin-top:10px">Forgot password?</button>`);
+  <button class="btn ghost sm" id="fp" style="margin-top:10px">Forgot password?</button><p class="mut" style="font-size:10.5px;margin:14px 0 0">Version ${APP_V}</p>`);
   if($('#le').value)$('#lp').focus();
   $('#lf').onsubmit=async e=>{e.preventDefault();$('#lg').disabled=true;try{if($('#rm').checked)localStorage.setItem(LSK+'email',$('#le').value.trim());else localStorage.removeItem(LSK+'email')}catch{}const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
     if(error){renderLogin(error.message==='Invalid login credentials'?'That email or password is not right.':error.message);return}await enter(data.user,true)};
@@ -572,6 +572,13 @@ async function lock(){ME=null;resetView();clearInterval(tick);if(channel){sb.rem
 const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
+/* ---------- version ---------- */
+const APP_V='1.0',APP_D='Dec 11, 2026';
+let NEWV=false;
+async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
+function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
+  d.innerHTML=`<span>A new version (v${esc(v)}) is available. You are on v${APP_V}.</span><button class="btn pri sm" id="nvr">Refresh now</button><button class="ico" id="nvx" aria-label="Dismiss">\u2715</button>`;document.body.appendChild(d);$('#nvr').onclick=()=>location.reload();$('#nvx').onclick=()=>d.remove()}
+setInterval(checkVersion,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);
 function boot(){const cs=document.createElement('div');$('#root').innerHTML=`<div id="hdr"></div><div class="wrap"><div id="app"></div></div>`;renderHeader();render()}
 function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(o=>allowed(o.id)).length;const qv=$('#qs')?$('#qs').value:U.q;
   h.innerHTML=`<div class="hdr"><div class="logo"><img src="logo-mark.png" alt="Right Traffic" width="34" height="34"></div><div><div style="display:flex;gap:8px;align-items:center"><span class="ttl">${esc(SET.title)}</span><span class="chip" style="background:var(--panel)">${esc(SET.company)}</span></div>
@@ -580,7 +587,7 @@ function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(
    <div class="mnu"><button class="btn" id="bmenu" aria-haspopup="true" aria-expanded="false" title="More">${ic('menu')} <span class="bl">Menu</span></button><div class="mnul" id="mnul" role="menu" hidden>
    <button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bbon">${ic('cal')}Bonus Milestones</button><button role="menuitem" id="bact" ${isAdmin()?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${isAdmin()?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${isAdmin()?'':'hidden'}>${ic('gear')}Settings</button>
    <hr><button role="menuitem" id="bcsv">${ic('dl')}Export this tab (CSV)</button><button role="menuitem" id="bpw">${ic('lock')}Change password</button><button role="menuitem" id="bth">${ic('sun')}Switch light / dark</button>
-   <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ROLE[ME?ME.role:'']||''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button></div></div></div></div>`;
+   <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ROLE[ME?ME.role:'']||''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button><div class="mut" style="font-size:10.5px;padding:6px 12px;text-align:center">Version ${APP_V} \u00b7 ${APP_D}</div></div></div></div></div>`;
   $('#qs').oninput=e=>{U.q=e.target.value;render();showResults()};$('#qs').onfocus=showResults;
   $('#qs').onkeydown=e=>{if(e.key==='Escape')hideResults();if(e.key==='Enter'){const f=$('#sres [data-sr]');if(f){e.preventDefault();goResult(f.dataset.sr.split('|')[0])}}};
   const mnu=$('#mnul'),mb=$('#bmenu');const shut=()=>{mnu.hidden=true;mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mnu.hidden;mnu.hidden=!o;mb.setAttribute('aria-expanded',String(o))};mnu.onclick=e=>{if(e.target.closest('button'))shut()};if(!window._mnuWired){window._mnuWired=1;document.addEventListener('click',e=>{const m=$('#mnul');if(m&&!m.hidden&&!e.target.closest('.mnu')){m.hidden=true;$('#bmenu').setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{const m=$('#mnul');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;$('#bmenu').focus()}})}
