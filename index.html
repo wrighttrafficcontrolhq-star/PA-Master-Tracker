@@ -43,6 +43,7 @@ td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr
 .calnav{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.calnav .cn{display:inline-block}
 @media(max-width:700px){.calc{min-height:54px}.cnames{display:none}}
 .spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.asum{font-size:13px;font-weight:700;cursor:pointer;margin:14px 0 8px}.agrp{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--panel2)}.agrp>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none}.agrp>summary::-webkit-details-marker{display:none}.agrp>summary::before{content:'▸';margin-right:6px;color:var(--mut)}.agrp[open]>summary::before{content:'▾'}.agrp .an{flex:1;min-width:0}.agrp .as{font-size:11.5px;white-space:nowrap}.agrp ul{margin:0;padding:0 10px 8px}
 .schedpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.dbtn.tdy{border-style:dashed;border-color:var(--acc)}.dbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .c-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
@@ -651,15 +652,26 @@ function stockDlg(kind,id){const r=find('inventory',id);if(!r||!canEdit(r.office
     $('#ss').onclick=()=>{const v=parseFloat($('#sq').value);if(isNaN(v)||v<0){toast('Enter a quantity');return}const nb=kind==='in'?r.onhand+v:kind==='out'?Math.max(0,r.onhand-v):v;
       const log={id:'s-'+uid(),office:r.office,item:r.item,unit:r.unit,kind:t,change:+(nb-r.onhand).toFixed(3),balance:+nb.toFixed(3),by:ME.name,note:$('#sn').value,ts:Date.now()};
       put('inventory',{...r,onhand:+nb.toFixed(3)},'stock',r.item);put('stock',log);closeModal()}})}
-async function openActivity(){let days=7;
+async function openActivity(){let days=7,ef='all',aq='',ACTS=[];
+  const chg=()=>{const el=$('#chg');if(!el)return;const ents=[...new Set(ACTS.map(x=>x.entity))].sort();const nameOf=e=>(SCHEMA[e]&&SCHEMA[e].name)||e;
+    const itemOf=x=>{const base=String(x.label||'').split(': ')[0];let nm=base;if(x.record_id){const r=find(x.entity,x.record_id);if(r)nm=dispOf(x.entity,r)||base}return nm};
+    const detail=x=>{const l=String(x.label||''),i=l.indexOf(': ');return i>=0?l.slice(i+2):''};
+    const groups={};ACTS.filter(x=>(ef==='all'||x.entity===ef)).forEach(x=>{const nm=itemOf(x),k=x.entity+'|'+(x.record_id||nm.toLowerCase());(groups[k]=groups[k]||{ent:x.entity,nm,list:[]}).list.push(x)});
+    let G=Object.values(groups).filter(g=>!aq||g.nm.toLowerCase().includes(aq)||g.list.some(x=>String(x.label||'').toLowerCase().includes(aq)||String(x.name||'').toLowerCase().includes(aq)));
+    G.sort((a,b)=>b.list[0].ts-a.list[0].ts);const shown=G.slice(0,80);
+    el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><select id="aef"><option value="all">All types</option>${ents.map(e=>`<option value="${esc(e)}"${e===ef?' selected':''}>${esc(nameOf(e))}</option>`).join('')}</select><input id="aqs" type="search" placeholder="Find a person, crew, vehicle, or who changed it…" value="${esc(aq)}" style="flex:1;min-width:180px"><button type="button" class="btn sm" id="aexp">Expand all</button><button type="button" class="btn sm" id="acol">Collapse all</button></div>
+      <p class="mut" style="font-size:12px;margin:0 0 6px">${G.length} item${G.length===1?'':'s'} changed${G.length>shown.length?' (showing the 80 most recent)':''}. Click an item to see its changes.</p>
+      ${shown.map(g=>{const last=g.list[0];return `<details class="agrp"><summary><span class="an"><b>${esc(g.nm)}</b> <span class="chip">${esc(nameOf(g.ent))}</span></span><span class="mut as">${g.list.length} change${g.list.length===1?'':'s'} · last by ${esc(last.name)}, ${esc(fmtDT(last.ts))}</span></summary><ul class="act">${g.list.map(x=>`<li><span><b>${esc(x.name)}</b> ${esc(x.action)}${detail(x)?` <span class="mut">${esc(detail(x))}</span>`:''}</span><span class="mut">${esc(fmtDT(x.ts))}</span></li>`).join('')}</ul></details>`}).join('')||'<p class="mut">No changes recorded in this range.</p>'}`;
+    $('#aef').onchange=e=>{ef=e.target.value;chg()};$('#aqs').oninput=e=>{aq=e.target.value.trim().toLowerCase();clearTimeout(chg.t);chg.t=setTimeout(()=>{chg();const q=$('#aqs');q.focus();q.setSelectionRange(q.value.length,q.value.length)},250)};
+    $('#aexp').onclick=()=>$$('.agrp',el).forEach(d=>d.open=true);$('#acol').onclick=()=>$$('.agrp',el).forEach(d=>d.open=false)};
   const show=async()=>{const cut=new Date(Date.now()-days*864e5);
     const [a,t,pf]=await Promise.all([sb.from('activity').select('*').gte('created_at',cut.toISOString()).order('created_at',{ascending:false}).limit(3000),
       sb.from('daily_time').select('*').gte('day',cut.toISOString().slice(0,10)),sb.from('profiles').select('*').order('name')]);
     const acts=(a.data||[]).map(x=>({...x,ts:Date.parse(x.created_at)})),times=t.data||[],users=pf.data||[];
     const rows=users.filter(p=>p.role!=='pending').map(p=>{const s=acts.filter(x=>x.kind==='signin'&&x.user_id===p.id);const m=times.filter(x=>x.user_id===p.id).reduce((n,x)=>n+x.mins,0);
       return `<li><span><b>${esc(p.name||p.email)}</b> <span class="mut">${ROLE[p.role]} · ${p.role==='admin'?'All offices':esc((p.offices||[]).map(OFFN).join(', '))}</span></span><span style="display:flex;gap:6px"><span class="mut">Last: ${s[0]?fmtDT(s[0].ts):'—'}</span><span class="chip">${s.length} sign-in${s.length===1?'':'s'}</span><span class="chip">${fmtMins(m)} on site</span></span></li>`}).join('');
-    const ch=acts.filter(x=>x.kind==='change').slice(0,60).map(x=>`<li><span><b>${esc(x.name)}</b> ${esc(x.action)} ${esc(x.entity)} <span class="mut">${esc(x.label)}</span></span><span class="mut">${fmtDT(x.ts)}</span></li>`).join('')||'<li class="mut">No changes recorded in this range.</li>';
-    $('#abody').innerHTML=`<h3 style="font-size:13px;margin:14px 0 8px">Sign-ins by employee</h3><ul class="act">${rows}</ul><h3 style="font-size:13px;margin:14px 0 8px">Recent changes</h3><ul class="act">${ch}</ul>`;
+    ACTS=acts.filter(x=>x.kind==='change');
+    $('#abody').innerHTML=`<details open><summary class="asum">Sign-ins by employee</summary><ul class="act">${rows}</ul></details><details open style="margin-top:12px"><summary class="asum">Changes by item</summary><div id="chg"></div></details>`;chg();
     $$('[data-d]').forEach(b=>b.className='pill'+(+b.dataset.d===days?' on':''))};
   modal(`<div style="display:flex;justify-content:space-between"><h2>Activity Report</h2><button class="ico" data-close aria-label="Close">✕</button></div><p class="mut" style="font-size:12px">Sign-ins, time on site and changes made in the tracker. Time on site counts only while the tab is open and visible. Times are Eastern. Admin only.</p><div class="pills">${[7,14,30].map(d=>`<button class="pill" data-d="${d}">Last ${d} days</button>`).join('')}</div><div id="abody" class="mut" style="margin-top:10px">Loading…</div>`,'w',()=>{$$('[data-d]').forEach(b=>b.onclick=()=>{days=+b.dataset.d;show()});show()})}
 async function openPins(){const {data,error}=await sb.from('profiles').select('*').order('created_at');if(error){toast(error.message);return}let users=data||[];
