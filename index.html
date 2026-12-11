@@ -230,7 +230,7 @@ function renderLogin(msg,ok){shell(`<p class="mut" style="font-size:12px;margin:
   $('#fp').onclick=async()=>{const em=$('#le').value.trim();if(!em){$('#lm').textContent='Type your email above first, then click Forgot password.';return}
     const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0]});renderLogin(error?error.message:'If that email has an account, a reset link is on its way.',!error)}}
 function renderPending(){shell(`<p style="font-size:13px;margin:12px 0">Your login works, but an admin hasn't given you access to any office yet.</p><p class="mut" style="font-size:12px">Ask an admin to open Manage Users and set your role and offices, then sign in again.</p><button class="btn" id="so">Sign out</button>`);$('#so').onclick=lock}
-function renderNewPassword(){shell(`<p class="mut" style="font-size:12px;margin:4px 0 14px">Choose a new password</p><form id="np" style="text-align:left"><div class="f" style="grid-template-columns:1fr"><label class="mut" for="n1">New password (8+ characters)</label><input id="n1" type="password" minlength="8" required autocomplete="new-password" style="width:100%"></div><p id="nm" style="color:var(--bad);font-size:12px;min-height:18px"></p><button class="btn pri" style="width:100%;justify-content:center">Save password</button></form>`);
+function renderNewPassword(){shell(`<p class="mut" style="font-size:12px;margin:4px 0 14px">Choose a password for your account</p><form id="np" style="text-align:left"><div class="f" style="grid-template-columns:1fr"><label class="mut" for="n1">New password (8+ characters)</label><input id="n1" type="password" minlength="8" required autocomplete="new-password" style="width:100%"></div><p id="nm" style="color:var(--bad);font-size:12px;min-height:18px"></p><button class="btn pri" style="width:100%;justify-content:center">Save password</button></form>`);
   $('#np').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.updateUser({password:$('#n1').value});if(error){$('#nm').textContent=error.message;return}history.replaceState(null,'',location.pathname);const {data}=await sb.auth.getUser();await enter(data.user,false)}}
 async function enter(user,fresh){const {data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(error||!prof){await sb.auth.signOut();renderLogin('Your profile could not be loaded. Ask an admin for help.');return}
@@ -399,12 +399,13 @@ function inlineEdit(el){const {c,i,f,t}=el.dataset;const r=find(c,i);if(!r)retur
   inp.onblur=()=>fin(true);inp.onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)}}
 
 /* ---------- start ---------- */
+const HASH0=location.hash;
 (async function(){document.documentElement.dataset.theme=ls.get('theme')||'dark';dbMode='shared';
   if(!CFG.url||!CFG.anonKey||!window.supabase){shell(`<p style="color:var(--bad);font-size:13px;margin:12px 0">This site is not connected to Supabase yet.</p><p class="mut" style="font-size:12px">Open config.js and paste in the Project URL and anon key, then upload the site again.</p>`);return}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')renderNewPassword();if(ev==='SIGNED_OUT'&&ME){ME=null;renderLogin()}});
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&ME){ME=null;renderLogin()}});
   const {data:{session}}=await sb.auth.getSession();
-  if(session&&!/type=recovery/.test(location.hash))await enter(session.user,false);else if(!session)renderLogin()})();
+  if(session&&/type=(recovery|invite)/.test(HASH0))renderNewPassword();else if(session)await enter(session.user,false);else renderLogin()})();
 </script>
 </body>
 </html>
