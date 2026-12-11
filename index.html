@@ -327,7 +327,7 @@ function attnHTML(st){const items=[];
   const box=(list,title,icon,oKey,aKey,tag)=>{if(!list.length)return '';const crit=list.filter(x=>x.s===0).length,open=!!U[oKey],show=U[aKey]?list:list.slice(0,8);
     return `<div class="box attn" style="margin:10px 0"><h4 style="cursor:pointer;padding:8px 12px" data-attnopen="${tag}" aria-expanded="${open}"><span>${ic(icon)} ${title} (${list.length})${crit?` · <span style="color:var(--bad)">${crit} urgent</span>`:''}</span><span style="display:flex;gap:8px;align-items:center">${open&&list.length>8?`<button class="btn sm" data-attn="${tag}">${U[aKey]?'Show less':'Show all '+list.length}</button>`:''}<button class="btn sm" data-attnopen="${tag}">${open?'Hide':'View'}</button></span></h4>${open?`<div class="lst" style="max-height:none">${show.map(x=>`<div class="li" data-edit="1" data-c="${x.c}" data-i="${esc(x.r.id)}">${tagOf(x.r.office)}<div class="g">${esc(x.kind)} <b>${esc(x.main)}</b></div><span class="chip ${x.cls}">${esc(x.sub)}</span></div>`).join('')}</div>`:''}</div>`};
   const nothing=!items.length&&!cit.length?'<div class="banner" style="border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)">\u2713 Nothing needs attention right now.</div>':'';
-  return nothing+box(items,'NEEDS ATTENTION','warn','attnOpen','attnAll','a')+box(cit,'CERTIFICATIONS EXPIRING','ok','certOpen','certAll','c')}
+  return nothing+box(items,'VEHICLES / EQUIPMENT','warn','attnOpen','attnAll','a')+box(cit,'CERTIFICATIONS EXPIRING','ok','certOpen','certAll','c')}
 /* ---------- reports (print or CSV) ---------- */
 const yn=v=>v?'Yes':'No';
 const REPORTS={
@@ -584,7 +584,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.8',APP_D='Dec 11, 2026';
+const APP_V='1.9',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
