@@ -471,7 +471,8 @@ const tg=(c,id,f,on,kind)=>kind==='yn'?`<button class="chip ${on?'c-acc':''}" da
   :`<button class="ico" style="color:var(--${on?'good':'bad'})" data-tg="1" data-c="${c}" data-i="${esc(id)}" data-f="${f}" title="Click to toggle">${ic(on?'ok':'no')}</button>`;
 const officeOpts=()=>S.offices.filter(o=>allowed(o.id)).map(o=>[o.id,o.tag]);
 const tagOf=o=>`<span class="tag">${esc(OFFN(o))}</span>`;
-const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="${esc(id)}" title="Edit">${ic('pencil')}${cmBadge(c,id)}</button>`;
+const MOVEABLE=['vehicles','gsf','inventory'];
+const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="${esc(id)}" title="Edit">${ic('pencil')}${cmBadge(c,id)}</button>`+(MOVEABLE.includes(c)&&can('add')&&can('del')?`<button class="ico" data-move="${c}|${esc(id)}" title="Move to Field Equipment" aria-label="Move to Field Equipment">${ic('build')}</button>`:'');
 
 /* ---------- field schemas for edit dialogs ---------- */
 const SKILLS=['Driver','Non-Driver','GSF Trained','One Man GSF','DOT','Crew Lead','Crew Lead in Training','OOS','Traveling','POV','Field Supervisor','OM'],INVTYPES=['Paint','Glass Beads','RPM','Other'],SUPROLES=['OM','OA','FS','DOT Manager'];
@@ -585,7 +586,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.16',APP_D='Dec 11, 2026';
+const APP_V='1.18',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -802,6 +803,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.sdtoday){U.sd='';U.sw='';render();return}
   if(t.id==='ocsum'){U.page='summary';render();window.scrollTo(0,0);return}
   if(d.offtoggle){const L=$('#offlist');if(L){L.hidden=!L.hidden;t.setAttribute('aria-expanded',String(!L.hidden));if(!L.hidden){const q=$('#offq');q.value='';$$('.offi',L).forEach(x=>x.hidden=false);q.focus()}}return}
+  if(d.move){const [mc,mi]=d.move.split('|');moveToEq(mc,mi);return}
   if(d.skadd){skPop(d.skadd,t);return}
   if(d.certadd){certPop(d.certadd,t);return}
   if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;t.classList.toggle('on');t.setAttribute('aria-pressed',t.classList.contains('on'));const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
@@ -1010,6 +1012,26 @@ function certPop(id,btn){const old=$('#cpop');if(old){const same=old.dataset.pid
   const r=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(r.left,innerWidth-312))+'px';el.style.top=Math.min(r.bottom+6,innerHeight-el.offsetHeight-8)+'px';
   setTimeout(()=>{const off=e=>{if(!el.contains(e.target)&&!e.target.closest('[data-certadd]')){el.remove();document.removeEventListener('mousedown',off)}};document.addEventListener('mousedown',off)},0);
   document.addEventListener('keydown',function k(e){if(e.key==='Escape'){el.remove();document.removeEventListener('keydown',k)}})}
+function moveToEq(c,id){const r=find(c,id);if(!r)return;if(ME&&ME.role==='viewer'){toast('This login is read-only');return}if(!can('add')||!can('del')){toast('Your role is not allowed to move records');return}if(r.office&&!allowed(r.office)){toast('Your login cannot change '+OFFN(r.office));return}
+  const nameOf=c==='inventory'?r.item:r.unit,from={vehicles:'Vehicles',gsf:'GSF',inventory:'Inventory'}[c];
+  const stMap=x=>x==='OOS'?'OOS':x==='Assigned'?'Assigned':x==='Unassigned'?'Unassigned':'Operable';
+  const status=c==='inventory'?'Operable':stMap(r.status);
+  const details=(c==='vehicles'?[r.notes,r.plate?'Plate '+r.plate:'']:c==='gsf'?[r.details]:[r.type,(r.onhand!==''&&r.onhand!=null)?r.onhand+' '+(r.unit||'')+' on hand':'',r.notes]).filter(Boolean).join(' \u00b7 ');
+  const guess=EQCATS.find(x=>String(nameOf+' '+(r.type||'')).toLowerCase().includes(x.toLowerCase()))||EQCATS[0]||'';
+  modal(`<h2>Move to Field Equipment</h2><p class="mut" style="margin:0 0 10px;font-size:12px">${esc(OFFN(r.office))} \u00b7 <b>${esc(nameOf)}</b> will be removed from ${from} and added to Field Equipment. You can undo right after.</p>
+   <div class="f"><label>Category</label><select id="mvc">${EQCATS.map(x=>`<option${x===guess?' selected':''}>${esc(x)}</option>`).join('')}${isAdmin()?'<option value="__new__">+ New category\u2026</option>':''}</select></div>
+   <div class="f" id="mvnw" hidden><label>New category</label><input id="mvn" maxlength="40" placeholder="e.g. Light Tree"></div>
+   <div class="f"><label>Status</label><select id="mvs">${['Operable','OOS','Assigned','Unassigned'].map(x=>`<option${x===status?' selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="f"><label>Details</label><input id="mvd" value="${esc(details)}"></div>
+   <div class="ft"><span class="sp"></span><button type="button" class="btn" data-close="1">Cancel</button><button type="button" class="btn pri" id="mvgo">Move</button></div>`,'',o=>{
+    $('#mvc',o).onchange=e=>{$('#mvnw',o).hidden=e.target.value!=='__new__'};
+    $('#mvgo',o).onclick=()=>{let cat=$('#mvc',o).value;if(cat==='__new__'){cat=($('#mvn',o).value||'').trim();if(!cat){toast('Type the new category name');return}if(!EQCATS.some(x=>x.toLowerCase()===cat.toLowerCase())){const C0=cfgGet();saveCfgQuiet({lists:{...C0.lists,eqcats:[...C0.lists.eqcats,cat]}})}else cat=EQCATS.find(x=>x.toLowerCase()===cat.toLowerCase())}
+      const rec={id:'e-'+uid(),office:r.office,cat,unit:nameOf,status:$('#mvs',o).value,details:$('#mvd',o).value.trim()},snap={...r};
+      localPut('equipment',rec);localDel(c,id);
+      sb.from('records').upsert(rowOf('equipment',rec)).then(({error})=>{if(error){toast('Could not save: '+error.message);loadAll().then(render)}else sb.from('records').delete().eq('coll',c).eq('id',id).then(({error:e2})=>{if(e2){toast('Could not remove the original: '+e2.message);loadAll().then(render)}})});
+      logChange('equipment','add','Moved from '+from+': '+nameOf,rec.id);logChange(c,'delete','Moved to Field Equipment: '+nameOf,id);
+      closeModal();render();
+      toastUndo('Moved '+nameOf+' to Field Equipment',()=>{localDel('equipment',rec.id);localPut(c,snap);sb.from('records').delete().eq('coll','equipment').eq('id',rec.id).then(()=>sb.from('records').upsert(rowOf(c,snap)).then(({error})=>{if(error){toast('Could not restore: '+error.message);loadAll().then(render)}}));logChange(c,'restore',nameOf,snap.id);render()})}})}
 function saveCfgQuiet(patch){SET.cfg={...(SET.cfg||{}),...patch};setSetting({cfg:SET.cfg});applyCfg()}
 
 /* ---------- Availability calendar ---------- */
@@ -1120,10 +1142,10 @@ const GRPMAP={'Standard Driver':'Driver','Foreman':'Crew Lead','Field Supervisor
 function roadsEquip(tbl,hi,opt){const om=opt.om;const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':r[i]).trim()};const out=[];
   tbl.slice(hi+1).filter(r=>r.some(x=>String(x||'').trim())).forEach(r=>{const desc=g(r,'description'),num=g(r,'number'),type=g(r,'type'),disp=g(r,'dispatching'),as=g(r,'assignedto'),tag=g(r,'equipmenttag'),lt=g(r,'longtermstatus');
     const unit=num||desc;if(!unit)return;const o=offFor(disp,om);const driver=as&&!/^user,\s*test$/i.test(as)?flipName(as):'';
-    const oos=/out of service|disabled/i.test(lt);const isEq=/trail|sweeper/i.test(type);
+    const oos=/out of service|disabled/i.test(lt);const nm=unit+' '+desc+' '+type;const eqName=/\b(afad|afd|light\s*tree|light\s*tower|arrow\s*board|message\s*board|generator|compressor|crash\s*cushion|attenuator)\b/i.exec(nm);const eqw=eqName?eqName[0]:'';const isEq=/trail|sweeper/i.test(type)||!!eqw;
     const notes=[desc&&rnorm(desc)!==rnorm(unit)?desc:'',tag,driver?'Assigned to '+driver:'',oos?lt:''].filter(Boolean).join(' · ');
     const status=oos?'OOS':driver?'Assigned':'Unassigned';
-    const cat=/trail/i.test(type)?'Trailer':'Sweeper';
+    const cat=/trail/i.test(type)?'Trailer':/sweeper/i.test(type)?'Sweeper':/afad|afd/i.test(eqw)?'AFAD':/light/i.test(eqw)?'Light Tower':/arrow/i.test(eqw)?'Arrow Board':/message/i.test(eqw)?'Message Board':/generator/i.test(eqw)?'Generator':'Other';
     const rec=isEq?{id:'e-'+uid(),office:o&&o.id,cat,unit,status:oos?'OOS':driver?'Assigned':'Operable',details:notes}:{id:'v-'+uid(),office:o&&o.id,unit,insp:'',roads:true,verizon:false,plate:'',ins:'',reg:'',status,spare:false,notes};
     const coll=isEq?'equipment':'vehicles';
     const dup=o&&S[coll].some(x=>x.office===o.id&&rnorm(x.unit)===rnorm(unit));
@@ -1160,7 +1182,7 @@ function roadsImport(){if(!isAdmin()){toast('Only an admin can import');return}
         const np=$('#rip',o);if(np)np.scrollTop=keep;$$('#ris,#ric,#rit,[data-grp],[data-om]',o).forEach(x=>x.onchange=draw);
         $('#rigo',o).onclick=async()=>{const b=$('#rigo',o);b.disabled=true;b.textContent='Importing…';
           try{const c0=cfgGet();if(isEmp){const have=new Set(c0.lists.skills.map(x=>x.toLowerCase()));const add=[...new Set(N.flatMap(x=>x.rec.skills))].filter(x=>!have.has(x.toLowerCase()));if(add.length)saveCfgQuiet({lists:{...c0.lists,skills:[...c0.lists.skills,...add]}})}
-            else{const need=['Trailer','Sweeper'].filter(x=>N.some(y=>y.rec.cat===x)&&!c0.lists.eqcats.includes(x));if(need.length)saveCfgQuiet({lists:{...c0.lists,eqcats:[...c0.lists.eqcats,...need]}})}
+            else{const need=[...new Set(N.filter(y=>y.rec.cat).map(y=>y.rec.cat))].filter(x=>true&&!c0.lists.eqcats.includes(x));if(need.length)saveCfgQuiet({lists:{...c0.lists,eqcats:[...c0.lists.eqcats,...need]}})}
             const newOf={};N.forEach(x=>{const v=String(x.rec.office);if(v.startsWith('new:')&&!newOf[v]){const nm=v.slice(4);let id=nm.toLowerCase().replace(/[^a-z0-9]+/g,'')||uid();while(S.offices.some(q=>q.id===id)||Object.values(newOf).some(q=>q.id===id))id+='x';newOf[v]={id,tag:nm,name:nm,title:'OM',om:'',email:'',ls:false}}});
             if(Object.keys(newOf).length){const orr=Object.values(newOf);orr.forEach(r=>localPut('offices',r));const {error}=await sb.from('records').upsert(orr.map(r=>rowOf('offices',r)));if(error)throw error;logChange('offices','add','Created office from Roads import: '+orr.map(r=>r.name).join(', '),orr[0].id)}
             N.forEach(x=>{if(newOf[x.rec.office])x.rec.office=newOf[x.rec.office].id});
