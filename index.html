@@ -79,6 +79,17 @@ td input,td select{padding:3px 5px;font-size:12px}
 .sres h5{margin:0;padding:6px 12px;font-size:10px;letter-spacing:.05em;color:var(--mut);background:var(--panel2);position:sticky;top:0;text-transform:uppercase}
 .hb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .toast{display:flex;align-items:center;gap:10px}
+.tile[data-go]{cursor:pointer}.tile[data-go]:hover{border-color:var(--acc)}.lk{text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.lk:hover{color:var(--acc)}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--acc)}th.srt[data-dir=asc]::after{content:' \25B2';font-size:9px}th.srt[data-dir=desc]::after{content:' \25BC';font-size:9px}
+.pill.sv{display:inline-flex;align-items:center;gap:2px;padding:0}.pill.sv button{background:none;border:0;padding:5px 6px;font:inherit;color:inherit}.pill.sv button:last-child{color:var(--mut);padding-left:2px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cc2{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px}.cc2:hover{border-color:var(--acc)}.cc2.open{border-style:dashed}
+.cc2 .ch{display:flex;gap:6px;align-items:center}.cc2 .ch .sp{flex:1}.cc2 .cl{font-weight:700;font-size:14px}.cc2 .mut{font-size:12px}
+.cc{font-size:10px;margin-left:3px;color:var(--acc);display:inline-flex;gap:2px;align-items:center}.cc svg{width:11px;height:11px}
+.cmts{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.cmts h3{margin:0 0 6px;font-size:13px}
+.cm{padding:6px 8px;border:1px solid var(--line);border-radius:7px;margin-bottom:5px;font-size:12px}.cm .mut{font-size:11px}.cm div{white-space:pre-wrap;margin-top:2px}
+.cmf{display:flex;gap:6px}.cmf input{flex:1}
+#printarea .pb{page-break-before:always}#printarea h3{margin:10px 0 4px;font-size:13px}#printarea td.bl2{height:24px}
 .attn h4 span{display:flex;gap:6px;align-items:center}
 #printarea{display:none}
 @media print{body>*:not(#printarea){display:none!important}body{background:#fff!important}
@@ -111,7 +122,7 @@ td input,td select{padding:3px 5px;font-size:12px}
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',pencil:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2m-4 4 3 3m-6-1 2 2"/>',dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',plus:'<path d="M12 5v14M5 12h14"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>',no:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18 18 0 0 1 5-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M1 1l22 22"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',search:'<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/>',sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',clip:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',warn:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',truck:'<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',build:'<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',dn:'<path d="M12 5v14M19 12l-7 7-7-7"/>',cnt:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const P={chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',pencil:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2m-4 4 3 3m-6-1 2 2"/>',dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',plus:'<path d="M12 5v14M5 12h14"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>',no:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18 18 0 0 1 5-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M1 1l22 22"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',search:'<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/>',sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',clip:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',warn:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',truck:'<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',build:'<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',dn:'<path d="M12 5v14M19 12l-7 7-7-7"/>',cnt:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]||''}</svg>`;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const TODAY=()=>new Date();
@@ -130,10 +141,55 @@ const ls={get(k){try{return localStorage.getItem(LSK+k)}catch{return null}},set(
 const OFFN=id=>(S.offices.find(o=>o.id===id)||{tag:id}).tag;
 const isAdmin=()=>ME&&ME.role==='admin';
 /* ---------- remembered view (office, tab, filters) per person on this device ---------- */
-const VIEWKEYS=['office','tab','vf','pf','gf','cat','inv','client'];
-const resetView=()=>Object.assign(U,{office:'all',tab:'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',q:'',attnAll:false});
-function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);ls.set('view:'+ME.id,JSON.stringify(o))}
-function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(!['sched','veh','gsf','inv','pers'].includes(U.tab))U.tab='sched'}}catch{}}
+const VIEWKEYS=['office','tab','vf','pf','gf','cat','inv','client','cview','cf'];
+const resetView=()=>Object.assign(U,{office:'all',tab:'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',cf:'all',q:'',attnAll:false,sort:{}});
+function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.sort=U.sort||{};ls.set('view:'+ME.id,JSON.stringify(o))}
+function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
+
+/* ---------- saved views ---------- */
+const svKey=()=>'views:'+ME.id;
+const getSV=()=>{try{return JSON.parse(ls.get(svKey())||'[]')}catch{return[]}};
+const putSV=a=>ls.set(svKey(),JSON.stringify(a));
+const viewSnap=()=>{const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.q=U.q;o.sort=U.sort||{};return o};
+function applyView(v){resetView();VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});U.q=v.q||'';U.sort=v.sort||{};const qs=$('#qs');if(qs)qs.value=U.q;render();window.scrollTo(0,0)}
+function svRow(){const a=getSV();return `<div class="pills" style="margin:8px 0 0"><span class="mut" style="align-self:center;font-size:11px">${ic('ok')} Views:</span>${a.map((v,i)=>`<span class="pill sv"><button data-sv="${i}">${esc(v.name)}</button><button data-svdel="${i}" aria-label="Delete view ${esc(v.name)}">✕</button></span>`).join('')}<button class="pill" data-svsave="1">+ Save this view</button></div>`}
+function saveViewDlg(){modal(`<h2>Save this view</h2><p class="mut" style="font-size:12px">Saves the current office, tab, filters, search and sorting so you can come back to it in one tap. Saved on this device.</p><div class="f"><label>Name</label><input id="svn" maxlength="30" placeholder="e.g. York unassigned vehicles"></div><div class="ft"><button class="btn" data-close>Cancel</button><button class="btn pri" id="svs">Save</button></div>`,'',()=>{
+  const go=()=>{const n=$('#svn').value.trim();if(!n)return;const a=getSV().filter(v=>v.name!==n);a.push({name:n,...viewSnap()});putSV(a);closeModal();render()};$('#svs').onclick=go;$('#svn').onkeydown=e=>{if(e.key==='Enter')go()}})}
+/* ---------- helpers: unassigned staff, expiry dates, OOS tag ---------- */
+function staffUnassigned(pe){const onCrew=new Set();S.crews.forEach(c=>['lead','flagger','backup'].forEach(k=>onCrew.add(stripName(c[k]).toLowerCase())));
+  const sup=new Set(S.supers.map(s=>stripName(s.name).toLowerCase())),hire=new Set(S.hires.map(h=>h.name.toLowerCase()));
+  return new Set(pe.filter(p=>!onCrew.has(p.name.toLowerCase())&&!sup.has(p.name.toLowerCase())&&!hire.has(p.name.toLowerCase())&&!p.name.startsWith('(Unassigned')).map(p=>p.id))}
+function expInfo(d){if(!d)return null;const t=new Date(d+'T23:59:59');if(isNaN(t))return null;const days=Math.ceil((t-TODAY())/864e5);return days<0?{k:'over',days}:days<=30?{k:'soon',days}:null}
+const expStyle=d=>{const e=expInfo(d);return e?` style="border-color:var(--${e.k==='over'?'bad':'warn'})"`:''};
+const oosTag=n=>n&&isOOS(n)?' <span class="chip c-bad">OOS</span>':'';
+const dispOf=(c,r)=>c==='crews'?`Crew #${r.num}`:(r.name||r.unit||r.item||r.tag||r.id);
+/* ---------- crew cards ---------- */
+const cardMode=()=>U.cview==='cards'||(U.cview==='auto'&&window.innerWidth<700);
+const crewCards=list=>`<div class="cgrid">${list.map(c=>`<div class="cc2${filled(c)?'':' open'}" data-edit="1" data-c="crews" data-i="${esc(c.id)}"><div class="ch">${tagOf(c.office)}<b>Crew #${c.num}</b><span class="sp"></span>${c.gsf?'<span class="chip c-acc">GSF</span>':''}${cmBadge('crews',c.id)}</div>
+  <div class="cl">${esc(c.lead||'Unassigned')}${oosTag(c.lead)}</div><div class="mut">Flagger: ${esc(c.flagger||'—')}${oosTag(c.flagger)}</div><div class="mut">Backup: ${esc(c.backup||'—')}${oosTag(c.backup)}</div>
+  <div class="mut">Client: ${esc(c.client||'—')}</div><div style="margin-top:4px"><span class="chip mono">${esc(c.vehicle||'No vehicle')}</span>${c.units?` <span class="mut">GSF ${esc(c.units)}</span>`:''}</div>${c.notes?`<div class="mut" style="margin-top:2px">${esc(c.notes)}</div>`:''}</div>`).join('')||'<p class="mut">No crews match.</p>'}</div>`;
+/* ---------- sorting any table by clicking its header ---------- */
+function applySort(){U.sort=U.sort||{};$$('#pane table').forEach((t,ti)=>{if(!t.tHead)return;const key=U.tab+':'+ti,st=U.sort[key],skip=/^(Edit|Update Stock|Actions)$/i;
+  [...t.tHead.rows[0].cells].forEach((h,ci)=>{if(skip.test(h.textContent.trim()))return;h.classList.add('srt');h.dataset.sk=key;h.dataset.sc=ci;h.dataset.dir=st&&st.c===ci?st.d:'';h.title='Click to sort'});
+  if(st){const tb=t.tBodies[0],rows=[...tb.rows];const val=r=>{const c=r.cells[st.c];if(!c)return'';const d=c.querySelector('input[type=date]');if(d)return d.value;const se=c.querySelector('select');if(se&&se.selectedOptions[0])return se.selectedOptions[0].text;return c.innerText.replace(/\s+/g,' ').trim().replace(/^—$/,'')};
+    const col=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});rows.sort((a,b)=>{const x=val(a),y=val(b);if(!x&&y)return 1;if(x&&!y)return-1;return col.compare(x,y)*(st.d==='desc'?-1:1)});rows.forEach(r=>tb.appendChild(r))}})}
+/* ---------- notes thread on a record ---------- */
+let CM={},CM_OK=true,HIST_OK=true;
+async function loadComments(){try{const {data,error}=await sb.from('comments').select('*').order('created_at');if(error)throw error;CM={};(data||[]).forEach(x=>{(CM[x.coll+'|'+x.record_id]=CM[x.coll+'|'+x.record_id]||[]).push(x)});CM_OK=true}catch{CM={};CM_OK=false}}
+const cmBadge=(c,id)=>{const n=(CM[c+'|'+id]||[]).length;return n?`<span class="cc" title="${n} note${n===1?'':'s'}">${ic('chat')}${n}</span>`:''};
+const cmList=(c,id)=>{const a=CM[c+'|'+id]||[];return a.length?a.map(x=>`<div class="cm"><b>${esc(x.name)}</b> <span class="mut">${esc(fmtDT(Date.parse(x.created_at)))}</span>${x.user_id===ME.id||isAdmin()?` <button class="ico" data-cmdel="${esc(x.id)}" title="Delete note" aria-label="Delete note">✕</button>`:''}<div>${esc(x.body)}</div></div>`).join(''):'<p class="mut" style="font-size:12px;margin:0 0 6px">No notes yet.</p>'};
+function wireExtras(c,id,row,isNew){if(isNew)return;
+  const h=$('#ehist');if(h)h.onclick=()=>openHistory(c,id,dispOf(c,row));
+  const redraw=()=>{const l=$('#cml');if(l){l.innerHTML=cmList(c,id);wireDel()}render()};
+  const wireDel=()=>$$('[data-cmdel]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('comments').delete().eq('id',b.dataset.cmdel);if(error){toast(error.message);return}await loadComments();redraw()});
+  const post=$('#cmp');if(post){wireDel();const go=async()=>{const body=$('#cmi').value.trim();if(!body)return;post.disabled=true;
+    const {error}=await sb.from('comments').insert({coll:c,record_id:id,office:row.office||null,name:ME.name,body});post.disabled=false;if(error){toast('Could not post: '+error.message);return}$('#cmi').value='';await loadComments();redraw()};
+    post.onclick=go;$('#cmi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}}else wireDel()}
+async function openHistory(c,id,label){const {data,error}=await sb.from('activity').select('*').eq('entity',c).eq('record_id',id).order('created_at',{ascending:false}).limit(60);
+  modal(`<div style="display:flex;justify-content:space-between"><h2>History · ${esc(label)}</h2><button class="ico" data-close aria-label="Close">✕</button></div>${error?`<p class="mut" style="font-size:12px">Record history isn't switched on yet. Run the 03 SQL file in Supabase (see the instructions) and it will start working.</p>`:`<p class="mut" style="font-size:12px">Admin view. Only changes made since history was switched on appear here.</p><ul class="act">${(data||[]).map(x=>`<li><span><b>${esc(x.name)}</b> ${esc(x.action)} <span class="mut">${esc(x.label)}</span></span><span class="mut">${esc(fmtDT(Date.parse(x.created_at)))}</span></li>`).join('')||'<li class="mut">No changes recorded for this record yet.</li>'}</ul>`}<div class="ft"><button class="btn" id="hb">Back</button></div>`,'',()=>{$('#hb').onclick=()=>openEdit(c,id)})}
+function diffLabel(old,nw){const ch=[];Object.keys(nw).forEach(k=>{if(k==='id')return;const a=JSON.stringify(old[k]??''),b=JSON.stringify(nw[k]??'');if(a===b)return;const f=v=>Array.isArray(v)?v.join(', '):String(v??'');
+  ch.push(['fuel','imei','fob'].includes(k)?`${k} changed`:`${k}: ${f(old[k]).slice(0,40)||'—'} → ${f(nw[k]).slice(0,40)||'—'}`)});return ch.slice(0,4).join('; ')+(ch.length>4?' …':'')}
+
 /* ---------- toast with Undo ---------- */
 function toastUndo(t,fn){const e=document.createElement('div');e.className='toast';const m=document.createElement('span');m.textContent=t;const b=document.createElement('button');b.className='btn sm';b.textContent='Undo';e.append(m,b);document.body.appendChild(e);
   const to=setTimeout(()=>e.remove(),8000);b.onclick=()=>{clearTimeout(to);e.remove();fn()}}
@@ -164,6 +220,7 @@ document.addEventListener('mousedown',e=>{const r=e.target.closest&&e.target.clo
 function attnHTML(st){const items=[];
   st.ve.forEach(v=>{const i=inspInfo(v.insp),bad=vAlert(v),oos=v.status==='OOS';if(!bad&&!oos)return;const crit=['over','oos','nostk'].includes(i.k)||oos;
     items.push({s:crit?0:1,c:'vehicles',r:v,main:v.unit,sub:bad?i.label:'Out of service',cls:bad?i.cls:'c-bad',kind:'Vehicle'})});
+  st.ve.forEach(v=>[['ins','Insurance card'],['reg','Registration']].forEach(([f,l])=>{const e=expInfo(v[f]);if(!e)return;items.push({s:e.k==='over'?0:1,c:'vehicles',r:v,main:v.unit,sub:`${l} ${e.k==='over'?'expired':'due in '+e.days+'d'}`,cls:e.k==='over'?'c-bad':'c-warn',kind:'Vehicle'})}));
   st.inv.forEach(r=>{const s=invStatus(r);if(s.t==='OK')return;items.push({s:s.t==='Empty'?0:1,c:'inventory',r,main:r.item,sub:`${s.t} · ${r.onhand} ${r.unit}`,cls:s.c,kind:'Stock'})});
   if(!items.length)return '<div class="banner" style="border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)">✓ Nothing needs attention right now.</div>';
   const order=S.offices.map(o=>o.id);items.sort((a,b)=>a.s-b.s||order.indexOf(a.r.office)-order.indexOf(b.r.office)||String(a.main).localeCompare(String(b.main)));
@@ -176,8 +233,13 @@ const REPORTS={
  vehicles:{name:'Vehicle list',head:['Vehicle','Status','Inspection','Plate','Roads','Verizon','Insurance card','Registration','Spare keys','Notes'],list:()=>S.vehicles.slice().sort((a,b)=>String(a.unit).localeCompare(String(b.unit),undefined,{numeric:true})),row:v=>[v.unit,v.status,v.insp,v.plate,yn(v.roads),yn(v.verizon),v.ins,v.reg,yn(v.spare),v.notes]},
  staff:{name:'Personnel roster',head:['Name','Skills','Start date','Tenure','Certifications','Company phone','Phone number'],list:()=>S.people.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))),row:p=>[p.name,(p.skills||[]).join(', '),p.start?mdy(p.start):'',tenure(p.start),(p.certs||[]).join(', '),yn(p.cp),p.phone]},
  inventory:{name:'Inventory and low stock',head:['Item','Type','Unit','On hand','Reorder at','Status','Location / notes'],list:()=>S.inventory.slice().sort((a,b)=>String(a.item).localeCompare(String(b.item))),row:i=>[i.item,i.type,i.unit,i.onhand,i.reorder,invStatus(i).t,i.notes]},
+ daily:{name:'Daily crew sheet (one page per office)',head:[],list:()=>[],row:()=>[]},
  gsf:{name:'GSF units and equipment',head:['Type','Unit','Status','Assigned crew','Details'],list:()=>S.gsf.map(g=>({...g,_t:'GSF'})).concat(S.equipment.map(e=>({...e,_t:e.cat}))),row:g=>[g._t,g.unit,g.status,g.crew?'Crew #'+g.crew:'',g.details]}};
-function buildReport(kind,off){const R=REPORTS[kind],order=S.offices.map(o=>o.id);const one=off!=='all';
+function buildDaily(off){const one=off!=='all';const head=['Crew #','Crew lead','Lead phone','Flagger','Backup flagger','Preferred client','Vehicle','GSF units','Job / location','Notes'];
+  const sections=S.offices.filter(o=>allowed(o.id)&&(!one||o.id===off)).map(o=>({title:`${o.name} \u2014 ${o.title}: ${o.om}`,head,rows:S.crews.filter(c=>c.office===o.id).sort((a,b)=>a.num-b.num).map(c=>{const lp=person(c.lead);return ['#'+c.num,c.lead+(isOOS(c.lead)?' (OOS)':''),lp?lp.phone:'',c.flagger+(c.flagger&&isOOS(c.flagger)?' (OOS)':''),c.backup,c.client,c.vehicle,c.units,'',c.notes]})})).filter(x=>x.rows.length);
+  const day=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'America/New_York'});const oname=one?(S.offices.find(o=>o.id===off)||{}).name||off:'All offices';
+  return{title:`Daily crew sheet \u2014 ${oname} \u2014 ${day}`,sections,head:['Office'].concat(head),rows:[].concat(...sections.map(x=>x.rows.map(r=>[x.title.split(' \u2014 ')[0]].concat(r)))),slug:'daily-'+(one?off:'all')}}
+function buildReport(kind,off){if(kind==='daily')return buildDaily(off);const R=REPORTS[kind],order=S.offices.map(o=>o.id);const one=off!=='all';
   const list=R.list().filter(r=>allowed(r.office)&&(!one||r.office===off));
   if(!one)list.sort((a,b)=>order.indexOf(a.office)-order.indexOf(b.office));
   const head=(one?[]:['Office']).concat(R.head),rows=list.map(r=>(one?[]:[OFFN(r.office)]).concat(R.row(r).map(v=>v??'')));
@@ -185,7 +247,7 @@ function buildReport(kind,off){const R=REPORTS[kind],order=S.offices.map(o=>o.id
 function reportCSV(r){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='﻿'+[r.head].concat(r.rows).map(x=>x.map(q).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pa-report-${r.slug}-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function printReport(r){let p=$('#printarea');if(!p){p=document.createElement('div');p.id='printarea';document.body.appendChild(p)}
-  p.innerHTML=`<h2>${esc(r.title)}</h2><div class="pm">${esc(SET.title)} · ${esc(SET.company)} · Printed ${esc(new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}))} · ${r.rows.length} rows</div><table><thead><tr>${r.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(x=>`<tr>${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  p.innerHTML=`<h2>${esc(r.title)}</h2><div class="pm">${esc(SET.title)} · ${esc(SET.company)} · Printed ${esc(new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}))} · ${r.rows.length} rows</div>${(r.sections||[{head:r.head,rows:r.rows}]).map((sc,i)=>`<div class="${i?'pb':''}">${sc.title?`<h3>${esc(sc.title)}</h3>`:''}<table><thead><tr>${sc.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${sc.rows.map(x=>`<tr>${x.map((v,ci)=>`<td${r.sections&&ci===8?' class="bl2"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}`;
   closeModal();setTimeout(()=>window.print(),60)}
 function openReport(pre){const offs=S.offices.filter(o=>allowed(o.id));const cur=pre||(U.office!=='all'&&allowed(U.office)?U.office:'all');
   modal(`<div style="display:flex;justify-content:space-between"><h2>Reports</h2><button class="ico" data-close aria-label="Close">✕</button></div><p class="mut" style="font-size:12px">Pick an office and a report. Print it for a meeting, or download it as a spreadsheet (CSV).</p>
@@ -213,23 +275,24 @@ function subscribe(){if(channel)sb.removeChannel(channel);
   channel=sb.channel('records-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},p=>{
     if(p.eventType==='DELETE'){const o=p.old;if(o&&S[o.coll])localDel(o.coll,o.id)}
     else{const n=p.new;if(n.coll==='settings'){SET=Object.assign(SET,n.data);renderHeader()}else if(S[n.coll])localPut(n.coll,n.data)}
-    softRender()}).subscribe()}
+    softRender()}).on('postgres_changes',{event:'*',schema:'public',table:'comments'},()=>{loadComments().then(softRender)}).subscribe()}
 let rt=null;function softRender(){clearTimeout(rt);const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.id!=='qs'&&!a.closest('.ov')){rt=setTimeout(softRender,1500);return}if(a&&a.closest&&a.closest('.ov'))return;render()}
 function put(c,row,action,detail){
   if(ME&&ME.role==='viewer'){toast('This login is read-only');return false}
   if(row.office&&!allowed(row.office)){toast('Your login cannot change '+OFFN(row.office));return false}
-  localPut(c,row);
+  const old=find(c,row.id);localPut(c,row);
   sb.from('records').upsert(rowOf(c,row)).then(({error})=>{if(error){toast('Could not save: '+error.message);loadAll().then(render)}});
-  logChange(c,action||'edit',detail||row.name||row.unit||row.item||row.id);render();return true}
+  {const act=action||'edit';let lab=detail||dispOf(c,row);if(act==='edit'&&old){const d=diffLabel(old,row);lab=dispOf(c,row)+(d?': '+d:'')}else if(act==='add')lab=dispOf(c,row);logChange(c,act,lab,row.id)}render();return true}
 function del(c,id){const r=find(c,id);if(!r)return;if(ME&&ME.role==='viewer'){toast('This login is read-only');return}
   if(r.office&&!allowed(r.office)){toast('Your login cannot change '+OFFN(r.office));return}
   localDel(c,id);sb.from('records').delete().eq('coll',c).eq('id',id).then(({error})=>{if(error){toast('Could not delete: '+error.message);loadAll().then(render)}});
-  logChange(c,'delete',r.name||r.unit||r.item||id);render();
-  const snap={...r},lbl=r.name||r.unit||r.item||r.lead||'record';
-  toastUndo('Deleted '+lbl,()=>{localPut(c,snap);sb.from('records').upsert(rowOf(c,snap)).then(({error})=>{if(error){toast('Could not restore: '+error.message);loadAll().then(render)}});logChange(c,'restore',lbl);render()})}
+  logChange(c,'delete',dispOf(c,r),id);render();
+  const snap={...r},lbl=dispOf(c,r);
+  toastUndo('Deleted '+lbl,()=>{localPut(c,snap);sb.from('records').upsert(rowOf(c,snap)).then(({error})=>{if(error){toast('Could not restore: '+error.message);loadAll().then(render)}});logChange(c,'restore',lbl,snap.id);render()})}
 function setSetting(p){if(!isAdmin()){toast('Only admins can change the title');return}Object.assign(SET,p);
   sb.from('records').upsert({coll:'settings',id:'main',office:null,data:{id:'main',...SET},updated_by:ME.id}).then(({error})=>{if(error)toast('Could not save: '+error.message)});renderHeader()}
-function logChange(c,action,label){if(!ME||c==='stock')return;sb.from('activity').insert({name:ME.name,kind:'change',entity:c,action,label:String(label||'')}).then(()=>{})}
+function logChange(c,action,label,id){if(!ME||c==='stock')return;const row={name:ME.name,kind:'change',entity:c,action,label:String(label||'').slice(0,300)};if(HIST_OK&&id)row.record_id=String(id);
+  sb.from('activity').insert(row).then(({error})=>{if(error&&row.record_id){HIST_OK=false;delete row.record_id;sb.from('activity').insert(row).then(()=>{})}})}
 function logSignin(){sb.from('activity').insert({name:ME.name,kind:'signin'}).then(()=>{})}
 let tick=null;
 async function startTimer(){clearInterval(tick);const day=new Date().toISOString().slice(0,10);
@@ -265,7 +328,7 @@ const tg=(c,id,f,on,kind)=>kind==='yn'?`<button class="chip ${on?'c-acc':''}" da
   :`<button class="ico" style="color:var(--${on?'good':'bad'})" data-tg="1" data-c="${c}" data-i="${esc(id)}" data-f="${f}" title="Click to toggle">${ic(on?'ok':'no')}</button>`;
 const officeOpts=()=>S.offices.filter(o=>allowed(o.id)).map(o=>[o.id,o.tag]);
 const tagOf=o=>`<span class="tag">${esc(OFFN(o))}</span>`;
-const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="${esc(id)}" title="Edit">${ic('pencil')}</button>`;
+const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="${esc(id)}" title="Edit">${ic('pencil')}${cmBadge(c,id)}</button>`;
 
 /* ---------- field schemas for edit dialogs ---------- */
 const SKILLS=['Driver','Non-Driver','GSF Trained','One Man GSF','DOT','Crew Lead','Crew Lead in Training','OOS','Traveling','POV','Field Supervisor','OM'];
@@ -303,7 +366,7 @@ function openEdit(c,id,pre){const sc=SCHEMA[c];if(ME&&ME.role==='viewer'&&!id){t
     else if(t==='area')inp=`<textarea name="${k}" rows="2">${esc(v)}</textarea>`;
     else inp=`<input name="${k}" type="${t==='num'?'number':t==='date'?'date':'text'}" value="${esc(v??'')}">`;
     return `<div class="f"><label>${l}</label>${inp}</div>`}).join('');
-  modal(`<h2>${isNew?'Add':'Edit'} ${sc.name.toLowerCase()}</h2><form id="ef">${body}<div class="ft">${isNew?'':'<button type="button" class="btn dng" id="edel">Delete</button><span class="sp"></span>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`,'',()=>{
+  modal(`<h2>${isNew?'Add':'Edit'} ${sc.name.toLowerCase()}</h2><form id="ef">${body}<div class="ft">${isNew?'':'<button type="button" class="btn dng" id="edel">Delete</button>'+(isAdmin()&&HIST_OK?'<button type="button" class="btn" id="ehist">History</button>':'')+'<span class="sp"></span>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>${isNew||!CM_OK?'':`<div class="cmts"><h3>${ic('chat')} Notes thread</h3><div id="cml">${cmList(c,id)}</div>${ME.role==='viewer'?'':'<div class="cmf"><input id="cmi" placeholder="Add a note (e.g. waiting on a part)" maxlength="500"><button type="button" class="btn pri sm" id="cmp">Post</button></div>'}</div>`}`,'',()=>{wireExtras(c,id,row,isNew);
     $('#ef').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const n={...row};
       sc.f.forEach(([k,l,t])=>{if(t==='multi')n[k]=fd.getAll(k);else if(t==='bool')n[k]=fd.get(k)==='1';else if(t==='num'){const x=fd.get(k);n[k]=x===''?(k==='reorder'?'':0):+x}else n[k]=fd.get(k)??''});
       if(c==='offices'&&isNew){n.id=(n.tag||uid()).toLowerCase().replace(/[^a-z0-9]+/g,'')||uid()}
@@ -336,7 +399,7 @@ async function enter(user,fresh){const {data:prof,error}=await sb.from('profiles
   if(prof.role==='pending'){ME=null;renderPending();return}
   ME={id:prof.id,name:prof.name||prof.email,role:prof.role,offices:prof.offices||[]};
   try{await loadAll()}catch(e){shell(`<p style="color:var(--bad);font-size:13px">Could not load the tracker data: ${esc(e.message)}</p><button class="btn" id="so">Sign out</button>`);$('#so').onclick=lock;return}
-  resetView();loadView();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
+  await loadComments();resetView();loadView();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
   subscribe();if(fresh)logSignin();startTimer();boot()}
 async function lock(){ME=null;resetView();clearInterval(tick);if(channel){sb.removeChannel(channel);channel=null}await sb.auth.signOut();renderLogin()}
 const ROLE_NOTE='';
@@ -373,16 +436,16 @@ function render(){const app=$('#app');if(!app||!ME)return;const y=window.scrollY
   const onCrew=new Set();S.crews.forEach(c=>['lead','flagger','backup'].forEach(k=>onCrew.add(stripName(c[k]).toLowerCase())));
   const sup=new Set(S.supers.map(s=>stripName(s.name).toLowerCase())),hire=new Set(S.hires.map(h=>h.name.toLowerCase()));
   const unassignedStaff=pe.filter(p=>!onCrew.has(p.name.toLowerCase())&&!sup.has(p.name.toLowerCase())&&!hire.has(p.name.toLowerCase())&&!p.name.startsWith('(Unassigned')).length;
-  const tiles=`<div class="tiles"><div class="tile"><div class="k">Active Crews <span style="color:var(--acc)">${ic('users')}</span></div><div class="n">${cr.filter(filled).length}<span class="mut" style="font-size:13px;font-weight:500"> / ${cr.length}</span></div><div class="s">${cr.length-cr.filter(filled).length} open • ${cr.filter(c=>c.gsf).length} GSF</div></div>
-   <div class="tile"><div class="k">Fleet Vehicles <span style="color:var(--acc)">${ic('truck')}</span></div><div class="n">${ve.length}</div><div class="s"><span style="color:var(--good)">${asg} assigned</span><br>${un} unassigned • <span style="color:var(--bad)">${oosv} OOS</span></div></div>
-   <button class="tile" data-goalert="1"><div class="k">Inspection Alerts <span style="color:var(--warn)">${ic('warn')}</span></div><div class="n" style="color:var(--warn)">${alerts}<span class="mut" style="font-size:12px;font-weight:500"> vehicles</span></div><div class="s">${over} overdue / OOS · Click to filter</div></button>
-   <div class="tile"><div class="k">GSF Sets (2 units each) <span style="color:var(--acc)">${ic('radio')}</span></div><div class="n">${gA/2}<span class="mut" style="font-size:13px;font-weight:500"> / ${gs.length/2} sets assigned</span></div><div class="s">${gU/2} sets available • <span style="color:var(--info)">${gT/2} sets transferring</span> • <span style="color:var(--bad)">${eq.filter(e=>e.status==='OOS').length} equip OOS</span></div></div>
-   <div class="tile"><div class="k">Personnel <span style="color:var(--acc)">${ic('phone')}</span></div><div class="n">${pe.length}<span class="mut" style="font-size:13px;font-weight:500"> roster</span></div><div class="s">${pe.filter(p=>p.cp).length} company phones • ${unassignedStaff} unassigned</div></div></div>`;
+  const tiles=`<div class="tiles"><div class="tile" data-go="sched:cf:all" role="link" tabindex="0"><div class="k">Active Crews <span style="color:var(--acc)">${ic('users')}</span></div><div class="n">${cr.filter(filled).length}<span class="mut" style="font-size:13px;font-weight:500"> / ${cr.length}</span></div><div class="s"><span class="lk" data-go="sched:cf:open">${cr.length-cr.filter(filled).length} open</span> \u2022 ${cr.filter(c=>c.gsf).length} GSF</div></div>
+   <div class="tile" data-go="veh:vf:all" role="link" tabindex="0"><div class="k">Fleet Vehicles <span style="color:var(--acc)">${ic('truck')}</span></div><div class="n">${ve.length}</div><div class="s"><span class="lk" style="color:var(--good)" data-go="veh:vf:asg">${asg} assigned</span><br><span class="lk" data-go="veh:vf:un">${un} unassigned</span> \u2022 <span class="lk" style="color:var(--bad)" data-go="veh:vf:oos">${oosv} OOS</span></div></div>
+   <button class="tile" data-goalert="1"><div class="k">Inspection Alerts <span style="color:var(--warn)">${ic('warn')}</span></div><div class="n" style="color:var(--warn)">${alerts}<span class="mut" style="font-size:12px;font-weight:500"> vehicles</span></div><div class="s">${over} overdue / OOS \u00b7 Click to filter</div></button>
+   <div class="tile" data-go="gsf:gf:all" role="link" tabindex="0"><div class="k">GSF Sets (2 units each) <span style="color:var(--acc)">${ic('radio')}</span></div><div class="n">${gA/2}<span class="mut" style="font-size:13px;font-weight:500"> / ${gs.length/2} sets assigned</span></div><div class="s"><span class="lk" data-go="gsf:gf:un">${gU/2} sets available</span> \u2022 <span class="lk" style="color:var(--info)" data-go="gsf:gf:tr">${gT/2} sets transferring</span> \u2022 <span style="color:var(--bad)">${eq.filter(e=>e.status==='OOS').length} equip OOS</span></div></div>
+   <div class="tile" data-go="pers:pf:all" role="link" tabindex="0"><div class="k">Personnel <span style="color:var(--acc)">${ic('phone')}</span></div><div class="n">${pe.length}<span class="mut" style="font-size:13px;font-weight:500"> roster</span></div><div class="s"><span class="lk" data-go="pers:pf:cp">${pe.filter(p=>p.cp).length} company phones</span> \u2022 <span class="lk" data-go="pers:pf:unas">${staffUnassigned(pe).size} unassigned</span></div></div></div>`;
   const tabs=[['sched','users','Scheduling',cr.length],['veh','truck','Vehicles',ve.length],['gsf','wrench','GSF & Equipment',gs.length+eq.length],['inv','box','Inventory',st.inv.length],['pers','phone','Personnel',pe.length]];
   const tabbar=`<div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${U.tab===t[0]?'on':''}" role="tab" data-tab="${t[0]}">${ic(t[1])} ${t[2]} <span class="mut">(${t[3]})</span></button>`).join('')}<span class="sp"></span><span class="mut" style="font-size:11px">${ic('pencil')} Click any cell to edit inline</span></div>`;
   const banner=dbMode==='local'?'<div class="banner">Preview mode: changes are saved in this browser only. Open the published page to save for everyone.</div>':'';
-  app.innerHTML=banner+pills+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
-  window.scrollTo(0,y);saveView()}
+  app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
+  applySort();window.scrollTo(0,y);saveView()}
 
 /* ---------- views ---------- */
 const plus=(c,l='Add')=>`<button class="btn sm" data-add="${c}">${ic('plus')} ${l}</button>`;
@@ -392,7 +455,7 @@ function vSched(st){
   const fl=S.flaggers.filter(scope).filter(f=>hit(f.name)),oo=S.people.filter(scope).filter(p=>p.skills.includes('OOS')&&hit(p.name));
   const li=(c,r,main,sub,right)=>`<div class="li" data-edit="1" data-c="${c}" data-i="${esc(r.id)}">${tagOf(r.office)}<div class="g">${main}${sub?`<small>${sub}</small>`:''}</div>${right||''}</div>`;
   const hr=h=>{let right='';if(h.start){const d=dayNum(h.start);right=d>=1?`<span class="chip c-info">Day ${d} of 90 (${90-d} left)</span>`:`<span class="chip">Starts ${mdy(h.start)}</span>`}else right='<span class="chip c-warn">Start date needed</span>';return li('hires',h,esc(h.name),h.note?esc(h.note):'',right)};
-  const crews=st.cr.filter(c=>(U.client==='all'||c.client===U.client)&&hit(c.lead,c.flagger,c.client,c.backup,c.vehicle,c.units,c.notes,OFFN(c.office),'crew '+c.num));
+  const crews=st.cr.filter(c=>(U.client==='all'||c.client===U.client)&&(U.cf==='all'||(U.cf==='open'?!filled(c):filled(c)))&&hit(c.lead,c.flagger,c.client,c.backup,c.vehicle,c.units,c.notes,OFFN(c.office),'crew '+c.num));
   const order=S.offices.map(o=>o.id);crews.sort((a,b)=>a.num-b.num||order.indexOf(a.office)-order.indexOf(b.office));
   const clients=[...new Set(S.crews.map(c=>c.client).filter(Boolean))].sort();
   const oosb=n=>n&&isOOS(n)?' <span class="chip c-bad">OOS</span>':'';
@@ -401,20 +464,20 @@ function vSched(st){
    <div class="box"><h4>NEW EMPLOYEES (${hires.length}) ${plus('hires')}</h4><div class="lst">${hires.map(hr).join('')}</div></div>
    <div class="box"><h4>UNASSIGNED FLAGGERS (${fl.length}) ${plus('flaggers')}</h4><div class="lst" style="max-height:130px">${fl.map(f=>li('flaggers',f,esc(f.name))).join('')}</div><h4 style="border-top:1px solid var(--line)">OOS EMPLOYEES (${oo.length})</h4><div class="lst" style="max-height:110px">${oo.map(p=>li('people',p,esc(p.name))).join('')}</div></div></div>
    <div class="legend">${leg.map(([l,c])=>`<span class="chip ${c}">${esc(l)}</span>`).join('')}</div>
-   <div class="bar"><select id="cl" aria-label="Preferred client"><option value="all">All Preferred Clients</option>${clients.map(c=>`<option${c===U.client?' selected':''}>${esc(c)}</option>`).join('')}</select><span class="sp"></span>${plus('crews','Add Crew').replace('btn sm','btn pri')}</div>
-   <div class="tw"><table><thead><tr><th>Office</th><th>Crew #</th><th>Crew Lead</th><th>Flagger</th><th>Preferred Client</th><th>Backup Flagger</th><th>Vehicle</th><th>GSF</th><th>GSF Unit #'s</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
-   ${crews.map(c=>`<tr><td>${tagOf(c.office)}</td><td><b>Crew #${c.num}</b></td><td>${ed('crews',c.id,'lead',c.lead)}${oosb(c.lead)}</td><td>${ed('crews',c.id,'flagger',c.flagger)}${oosb(c.flagger)}</td><td>${ed('crews',c.id,'client',c.client)}</td><td>${ed('crews',c.id,'backup',c.backup)}${oosb(c.backup)}</td><td class="mono">${ed('crews',c.id,'vehicle',c.vehicle)}</td><td>${tg('crews',c.id,'gsf',c.gsf,'yn')}</td><td class="mono">${ed('crews',c.id,'units',c.units)}</td><td>${ed('crews',c.id,'notes',c.notes)}</td><td>${editBtn('crews',c.id)}</td></tr>`).join('')}</tbody></table></div>`}
-function vVeh(st){const all=st.ve;const F={all:()=>true,asg:v=>v.status==='Assigned',un:v=>v.status==='Unassigned',oos:v=>v.status==='OOS',alert:vAlert,miss:v=>!v.roads||!v.verizon,keys:v=>v.spare};
-  const chips=[['all','All'],['asg','Assigned'],['un','Unassigned'],['oos','OOS'],['alert','Inspection Alerts'],['miss','Missing Roads/Verizon'],['keys','Has Spare Keys']];
+   <div class="bar"><select id="cl" aria-label="Preferred client"><option value="all">All Preferred Clients</option>${clients.map(c=>`<option${c===U.client?' selected':''}>${esc(c)}</option>`).join('')}</select>${[['all','All'],['open','Open'],['filled','Filled']].map(([k,l])=>`<button class="pill ${U.cf===k?'on':''}" data-cf="${k}">${l}</button>`).join('')}<span class="sp"></span><span class="pill sv"><button data-cv="table" ${cardMode()?'':'style="font-weight:800;color:var(--acc)"'}>Table</button><button data-cv="cards" ${cardMode()?'style="font-weight:800;color:var(--acc)"':''}>Cards</button></span>${plus('crews','Add Crew').replace('btn sm','btn pri')}</div>
+   ${cardMode()?crewCards(crews):`<div class="tw"><table><thead><tr><th>Office</th><th>Crew #</th><th>Crew Lead</th><th>Flagger</th><th>Preferred Client</th><th>Backup Flagger</th><th>Vehicle</th><th>GSF</th><th>GSF Unit #'s</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
+   ${crews.map(c=>`<tr><td>${tagOf(c.office)}</td><td><b>Crew #${c.num}</b></td><td>${ed('crews',c.id,'lead',c.lead)}${oosb(c.lead)}</td><td>${ed('crews',c.id,'flagger',c.flagger)}${oosb(c.flagger)}</td><td>${ed('crews',c.id,'client',c.client)}</td><td>${ed('crews',c.id,'backup',c.backup)}${oosb(c.backup)}</td><td class="mono">${ed('crews',c.id,'vehicle',c.vehicle)}</td><td>${tg('crews',c.id,'gsf',c.gsf,'yn')}</td><td class="mono">${ed('crews',c.id,'units',c.units)}</td><td>${ed('crews',c.id,'notes',c.notes)}</td><td>${editBtn('crews',c.id)}</td></tr>`).join('')}</tbody></table></div>`}`}
+function vVeh(st){const all=st.ve;const F={all:()=>true,asg:v=>v.status==='Assigned',un:v=>v.status==='Unassigned',oos:v=>v.status==='OOS',alert:vAlert,miss:v=>!v.roads||!v.verizon,keys:v=>v.spare,exp:v=>!!(expInfo(v.ins)||expInfo(v.reg))};
+  const chips=[['all','All'],['asg','Assigned'],['un','Unassigned'],['oos','OOS'],['alert','Inspection Alerts'],['miss','Missing Roads/Verizon'],['keys','Has Spare Keys'],['exp','Insurance/Reg due']];
   const rows=all.filter(F[U.vf]||F.all).filter(v=>hit(v.unit,v.plate,v.notes,v.insp,OFFN(v.office),v.status));
-  const cnt=k=>['alert','all','asg','un','oos'].includes(k)?` (${all.filter(F[k]).length})`:'';
+  const cnt=k=>['alert','all','asg','un','oos','exp'].includes(k)?` (${all.filter(F[k]).length})`:'';
   const sc={Assigned:'var(--good)',Unassigned:'var(--warn)',OOS:'var(--bad)'};
   return `<div class="bar">${chips.map(([k,l])=>`<button class="pill ${U.vf===k?'on':''}" data-vf="${k}">${l}${cnt(k)}</button>`).join('')}<span class="sp"></span>${plus('vehicles','Add Vehicle').replace('btn sm','btn pri')}</div>
   <div class="tw"><table><thead><tr><th>Office</th><th>Vehicle</th><th>Inspection</th><th>Roads</th><th>Verizon</th><th>License Plate #</th><th>Insurance Card</th><th>Registration</th><th>Status</th><th>Spare Keys</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
   ${rows.map(v=>{const i=inspInfo(v.insp);return `<tr><td>${sel('vehicles',v.id,'office',v.office,officeOpts())}</td><td class="mono"><b>${esc(v.unit)}</b></td><td><span class="chip ${i.cls}" tabindex="0" style="cursor:text" data-ed="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="insp" data-t="text" title="Click to edit">${esc(i.label)}</span></td>
    <td>${tg('vehicles',v.id,'roads',v.roads)}</td><td>${tg('vehicles',v.id,'verizon',v.verizon)}</td><td class="mono">${ed('vehicles',v.id,'plate',v.plate)}</td>
-   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="ins" value="${esc(v.ins)}" aria-label="Insurance card date"> <span style="color:var(--${v.ins?'good':'bad'})">${ic(v.ins?'ok':'no')}</span></td>
-   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="reg" value="${esc(v.reg)}" aria-label="Registration date"> <span style="color:var(--${v.reg?'good':'bad'})">${ic(v.reg?'ok':'no')}</span></td>
+   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="ins" value="${esc(v.ins)}"${expStyle(v.ins)} aria-label="Insurance card date"> <span style="color:var(--${v.ins?'good':'bad'})">${ic(v.ins?'ok':'no')}</span></td>
+   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="reg" value="${esc(v.reg)}"${expStyle(v.reg)} aria-label="Registration date"> <span style="color:var(--${v.reg?'good':'bad'})">${ic(v.reg?'ok':'no')}</span></td>
    <td>${sel('vehicles',v.id,'status',v.status,['Assigned','Unassigned','OOS'])}<span style="color:${sc[v.status]}">●</span></td><td>${v.spare?ic('key')+' Yes':'No'} <button class="ico" data-tg="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="spare" title="Toggle spare keys">↻</button></td><td>${ed('vehicles',v.id,'notes',v.notes)}</td><td>${editBtn('vehicles',v.id)}</td></tr>`}).join('')}</tbody></table></div>`}
 function vGsf(st){const F={all:()=>true,asg:g=>g.status==='Assigned',un:g=>g.status==='Unassigned',tr:g=>g.status==='Transferring',oos:g=>g.status==='OOS'};
   const g=st.gs.filter(F[U.gf]||F.all).filter(x=>hit(x.unit,x.details,OFFN(x.office),crewLabel(x.office,x.crew)));
@@ -427,20 +490,20 @@ function vGsf(st){const F={all:()=>true,asg:g=>g.status==='Assigned',un:g=>g.sta
    <div class="tw"><table><thead><tr><th>Office</th><th>Category</th><th>Unit ID</th><th>Status</th><th>Details</th><th>Edit</th></tr></thead><tbody>${e.map(x=>`<tr class="${x.status==='OOS'?'oos':''}"><td>${tagOf(x.office)}</td><td>${esc(x.cat)}</td><td class="mono"><b>${esc(x.unit)}</b></td><td>${sel('equipment',x.id,'status',x.status,['','Operable','OOS','Assigned','Unassigned'])}</td><td>${ed('equipment',x.id,'details',x.details)}</td><td>${editBtn('equipment',x.id)}</td></tr>`).join('')}</tbody></table></div></div></div>`}
 function vInv(st){const sum=(item,unit)=>st.inv.filter(i=>i.item===item&&i.unit===unit).reduce((a,i)=>a+(+i.onhand||0),0);
   const low=st.inv.filter(i=>i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
-  const ch=[['all','All'],['Paint','Paint'],['Glass Beads','Glass Beads'],['RPM','RPM'],['Other','Other']];
-  const rows=st.inv.filter(i=>U.inv==='all'||i.type===U.inv).filter(i=>hit(i.item,i.notes,OFFN(i.office)));
+  const ch=[['all','All'],['low','Low / empty'],['Paint','Paint'],['Glass Beads','Glass Beads'],['RPM','RPM'],['Other','Other']];
+  const rows=st.inv.filter(i=>U.inv==='all'||(U.inv==='low'?invStatus(i).t!=='OK':i.type===U.inv)).filter(i=>hit(i.item,i.notes,OFFN(i.office)));
   const stock=S.stock.filter(s=>allowed(s.office)&&(U.office==='all'||s.office===U.office)).slice(0,100);
   return `<div class="tiles"><div class="tile"><div class="k"><span class="dot" style="background:#facc15"></span>Yellow Paint</div><div class="s"><b style="font-size:17px;color:var(--text)">${sum('Yellow Paint','totes')}</b> totes · <b style="font-size:17px;color:var(--text)">${sum('Yellow Paint','gallons')}</b> gal</div></div>
    <div class="tile"><div class="k"><span class="dot" style="background:#fff;border:1px solid var(--line)"></span>White Paint</div><div class="s"><b style="font-size:17px;color:var(--text)">${sum('White Paint','totes')}</b> totes · <b style="font-size:17px;color:var(--text)">${sum('White Paint','gallons')}</b> gal</div></div>
    <div class="tile"><div class="k">Glass Beads</div><div class="s"><b style="font-size:17px;color:var(--text)">${sum('Glass Beads','lbs')}</b> lbs</div></div><div class="tile"><div class="k">RPMs</div><div class="s"><b style="font-size:17px;color:var(--text)">${sum('RPMs','each')}</b> each</div></div>
-   <div class="tile"><div class="k">Low Stock ${ic('warn')}</div><div class="s"><b style="font-size:17px;color:var(--text)">${low}</b> items · click to filter</div></div></div>
+   <div class="tile" data-go="inv:inv:low" role="link" tabindex="0"><div class="k">Low Stock ${ic('warn')}</div><div class="s"><b style="font-size:17px;color:var(--text)">${low}</b> items · click to filter</div></div></div>
   <div class="bar"><b>Materials Inventory (${st.inv.length})</b>${ch.map(([k,l])=>`<button class="pill ${U.inv===k?'on':''}" data-inv="${k}">${l}</button>`).join('')}<span class="sp"></span><button class="btn sm" id="icsv">${ic('dl')} CSV</button>${plus('inventory','Add Item').replace('btn sm','btn pri')}</div>
   <div class="tw"><table><thead><tr><th>Office</th><th>Item</th><th>Unit</th><th>On Hand</th><th>Reorder At</th><th>Status</th><th>Location / Notes</th><th>Update Stock</th></tr></thead><tbody>${rows.map(i=>{const s=invStatus(i);return `<tr><td>${tagOf(i.office)}</td><td><span class="dot" style="background:${i.item.startsWith('Yellow')?'#facc15':i.item.startsWith('White')?'#fff':'var(--acc)'};border:1px solid var(--line)"></span><b>${esc(i.item)}</b> <span class="chip">${esc(i.type)}</span></td><td>${esc(i.unit)}</td><td class="mono"><b>${esc(i.onhand)}</b></td><td>${ed('inventory',i.id,'reorder',i.reorder,{t:'num'})}</td><td><span class="chip ${s.c}">${s.t}</span></td><td>${ed('inventory',i.id,'notes',i.notes)}</td>
    <td style="white-space:nowrap"><button class="btn sm" data-stk="in" data-i="${esc(i.id)}">${ic('dn')} Receive</button> <button class="btn sm" data-stk="out" data-i="${esc(i.id)}">${ic('up')} Use</button> <button class="ico" data-stk="cnt" data-i="${esc(i.id)}" title="Count">${ic('cnt')}</button> ${editBtn('inventory',i.id)}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:22px 0 8px;font-size:14px">Stock Activity</h3><div class="tw"><table><thead><tr><th>When</th><th>Office</th><th>Item</th><th>Type</th><th>Change</th><th>Balance</th><th>By</th><th>Note / Job</th></tr></thead><tbody>${stock.length?stock.map(s=>`<tr><td>${fmtDT(s.ts)}</td><td>${tagOf(s.office)}</td><td>${esc(s.item)} <span class="mut">${esc(s.unit)}</span></td><td>${esc(s.kind)}</td><td class="mono">${s.change>0?'+':''}${s.change}</td><td class="mono">${s.balance}</td><td>${esc(s.by)}</td><td>${esc(s.note)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No stock changes recorded yet. Use Receive, Use or Count to log one.</td></tr>'}</tbody></table></div>`}
-function vPers(st){const F={all:()=>true,cp:p=>p.cp,fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
+function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,unas:p=>UNAS.has(p.id),cp:p=>p.cp,fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
   const rows=st.pe.filter(F[U.pf]||F.all).filter(p=>hit(p.name,p.phone,p.imei,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
-  const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
+  const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['unas','Unassigned',UNAS.size],['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
   const sk={Driver:'c-info','Non-Driver':'','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info',POV:'',  'Field Supervisor':'c-good',OM:'c-acc'};
   const mk=v=>!v?'<span class="mut">—</span>':(U.mask&&v!=='N/A'?'••••':`<span class="mono">${esc(v)}</span> <button class="ico" data-copy="${esc(v)}" title="Copy">${ic('copy')}</button>`);
   return `<div class="bar">${ch.map(([k,l,n])=>`<button class="pill ${U.pf===k?'on':''}" data-pf="${k}">${l}${n!=null?` (${n})`:''}</button>`).join('')}<span class="sp"></span><button class="btn sm" id="mk">${ic(U.mask?'eye':'eyeoff')} ${U.mask?'Show':'Mask'} PINs</button>${plus('people','Add Person').replace('btn sm','btn pri')}</div>
@@ -510,11 +573,21 @@ function inlineEdit(el){const {c,i,f,t}=el.dataset;const r=find(c,i);if(!r)retur
   const fin=ok=>{if(done)return;done=true;if(ok){let v=inp.value;if(t==='num')v=v===''?'':+v;if(v!==r[f])put(c,{...r,[f]:v},'edit',(r.name||r.unit||r.item||'')+' '+f);else render()}else render()};
   inp.onblur=()=>fin(true);inp.onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)}}
 
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){const [tab,k,v]=g.dataset.go.split(':');U.tab=tab;if(k)U[k]=v;U.q='';const qs=$('#qs');if(qs)qs.value='';hideResults();render();const pn=$('#pane');if(pn)pn.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const th=e.target.closest('th.srt');if(th){const k=th.dataset.sk,c=+th.dataset.sc;U.sort=U.sort||{};const cur=U.sort[k];if(!cur||cur.c!==c)U.sort[k]={c,d:'asc'};else if(cur.d==='asc')cur.d='desc';else delete U.sort[k];render();return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sv!==undefined){const v=getSV()[+d.sv];if(v)applyView(v)}
+  else if(d.svdel!==undefined){const a=getSV();a.splice(+d.svdel,1);putSV(a);render()}
+  else if(d.svsave){saveViewDlg()}
+  else if(d.cv){U.cview=d.cv;render()}
+  else if(d.cf){U.cf=d.cf;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.go)e.target.click()});
 /* ---------- start ---------- */
 const HASH0=location.hash;
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!sb||!ME)return;
-  try{const {data:{session}}=await sb.auth.getSession();if(!session){ME=null;renderLogin('Your session ended. Please sign in again.');return}await loadAll();softRender()}catch{}});
+  try{const {data:{session}}=await sb.auth.getSession();if(!session){ME=null;renderLogin('Your session ended. Please sign in again.');return}await loadAll();await loadComments();softRender()}catch{}});
 (async function(){document.documentElement.dataset.theme=ls.get('theme')||'dark';dbMode='shared';
   if(!CFG.url||!CFG.anonKey||!window.supabase){shell(`<p style="color:var(--bad);font-size:13px;margin:12px 0">This site is not connected to Supabase yet.</p><p class="mut" style="font-size:12px">Open config.js and paste in the Project URL and anon key, then upload the site again.</p>`);return}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
