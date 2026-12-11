@@ -584,7 +584,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.11',APP_D='Dec 11, 2026';
+const APP_V='1.12',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -1076,13 +1076,14 @@ function adpImport(){if(!canTimeOff()){toast('Only an OM or admin can import tim
 /* ---------- Import from Roads (equipment + employees) ---------- */
 const rnorm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const rhead=h=>String(h||'').toLowerCase().replace(/[^a-z]/g,'');
-function lsOffice(n){n=String(n||'').toLowerCase().trim();if(!n)return null;return S.offices.find(o=>o.ls&&String(o.name||'').toLowerCase().includes(n))||null}
+function autoOff(n){n=String(n||'').toLowerCase().trim();if(!n)return '';const m=S.offices.filter(o=>allowed(o.id)&&(String(o.name||'').toLowerCase().includes(n)||String(o.tag||'').toLowerCase().includes(n)));return(m.find(o=>o.ls)||m[0]||{}).id||''}
+const offFor=(d,om)=>{const v=om&&om[d]!==undefined?om[d]:autoOff(d);return v?{id:v}:null};
 const flipName=n=>{n=String(n||'').trim();const m=/^([^,]+),\s*(.+)$/.exec(n);return m?m[2].trim()+' '+m[1].trim():n};
 const OFFICEGRP=['Administrator','Project Manager','Operations Manager','Project Estimator','Office Assistant','Billing','Payroll','Dispatch+ Coordinator','Quality Control Technician'];
-const GRPMAP={'Standard Driver':'Driver','Foreman':'Crew Lead','Field Supervisor':'Field Supervisor'};
-function roadsEquip(tbl,hi){const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':r[i]).trim()};const out=[];
+const GRPMAP={'Standard Driver':'Driver','Foreman':'Crew Lead','Field Supervisor':'Field Supervisor','Crew Lead - Driver':'Crew Lead, Driver','Crew Lead Operator':'Crew Lead, Operator','Field Supervisor Operator':'Field Supervisor, Operator'};
+function roadsEquip(tbl,hi,opt){const om=opt.om;const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':r[i]).trim()};const out=[];
   tbl.slice(hi+1).filter(r=>r.some(x=>String(x||'').trim())).forEach(r=>{const desc=g(r,'description'),num=g(r,'number'),type=g(r,'type'),disp=g(r,'dispatching'),as=g(r,'assignedto'),tag=g(r,'equipmenttag'),lt=g(r,'longtermstatus');
-    const unit=num||desc;if(!unit)return;const o=lsOffice(disp);const driver=as&&!/^user,\s*test$/i.test(as)?flipName(as):'';
+    const unit=num||desc;if(!unit)return;const o=offFor(disp,om);const driver=as&&!/^user,\s*test$/i.test(as)?flipName(as):'';
     const oos=/out of service|disabled/i.test(lt);const isEq=/trail|sweeper/i.test(type);
     const notes=[desc&&rnorm(desc)!==rnorm(unit)?desc:'',tag,driver?'Assigned to '+driver:'',oos?lt:''].filter(Boolean).join(' · ');
     const status=oos?'OOS':driver?'Assigned':'Unassigned';
@@ -1091,11 +1092,11 @@ function roadsEquip(tbl,hi){const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const 
     const coll=isEq?'equipment':'vehicles';
     const dup=o&&S[coll].some(x=>x.office===o.id&&rnorm(x.unit)===rnorm(unit));
     out.push({coll,rec,label:unit,kind:isEq?cat:'Vehicle',sub:notes,state:!o?'nooffice':dup?'exists':'new',disp})});return out}
-function roadsEmp(tbl,hi,opt){const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':(r[i] instanceof Date?isoD(r[i]):r[i])).trim()};const out=[];
+function roadsEmp(tbl,hi,opt){const om=opt.om;const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':(r[i] instanceof Date?isoD(r[i]):r[i])).trim()};const out=[];
   tbl.slice(hi+1).filter(r=>r.some(x=>String(x||'').trim())).forEach(r=>{const fn=g(r,'firstname'),ln=g(r,'lastname');if(!fn&&!ln)return;const name=(fn+' '+ln).trim(),groups=g(r,'groups').split(',').map(x=>x.trim()).filter(Boolean);
     if(opt.skipOffice&&groups.length&&groups.every(x=>OFFICEGRP.includes(x))){out.push({state:'skipped',label:name,kind:'Office staff',sub:groups.join(', '),disp:g(r,'dispatching')});return}
-    const o=lsOffice(g(r,'dispatching')),skills=[...new Set(groups.map(x=>(opt.map[x]!==undefined?opt.map[x]:(GRPMAP[x]||x))).map(x=>String(x).trim()).filter(Boolean))];
-    const lt=g(r,'longtermstatus'),created=g(r,'createdon').slice(0,10);
+    const o=offFor(g(r,'dispatching'),om),skills=[...new Set(groups.flatMap(x=>String(opt.map[x]!==undefined?opt.map[x]:(GRPMAP[x]||x)).split(',')).map(x=>x.trim()).filter(Boolean))];
+    const lt=g(r,'longtermstatus'),created=g(r,'createdon').slice(0,10);if(opt.skipTerm&&/term|resign/i.test(lt)){out.push({state:'skipped',label:name,kind:'Terminated',sub:lt,disp:g(r,'dispatching')});return}
     const rec={id:'p-'+uid(),office:o&&o.id,name,skills,start:opt.useCreated&&/^\d{4}-\d{2}-\d{2}$/.test(created)?created:'',certs:[],days:[],cp:false,phone:g(r,'mobilephone'),imei:'',serial:'',fuel:'',fob:'',note:lt||''};
     const dup=o&&S.people.some(x=>x.office===o.id&&rnorm(x.name)===rnorm(name));
     out.push({coll:'people',rec,label:name,kind:'Employee',sub:skills.join(', ')+(lt?' · '+lt:''),state:!o?'nooffice':dup?'exists':'new',disp:g(r,'dispatching')})});return out}
@@ -1105,23 +1106,28 @@ function roadsImport(){if(!isAdmin()){toast('Only an admin can import');return}
       try{tbl=await readTable(f)}catch(err){body.textContent='Could not read that file: '+(err.message||err);return}
       let hi=tbl.findIndex(r=>{const h=r.map(rhead);return(h.includes('lastname')&&h.includes('firstname'))||(h.includes('number')&&h.includes('dispatching'))});
       if(hi<0){body.textContent='This does not look like a Roads Equipment or Employee export (no Number/Dispatching or FirstName/LastName columns).';return}
-      const h=tbl[hi].map(rhead),isEmp=h.includes('lastname');let opt={skipOffice:true,useCreated:false,map:{}};
-      const allGroups=isEmp?[...new Set(tbl.slice(hi+1).flatMap(r=>String(r[h.indexOf('groups')]||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort():[];
-      const draw=()=>{if(isEmp){opt.skipOffice=$('#ris',o)?$('#ris',o).checked:true;opt.useCreated=$('#ric',o)?$('#ric',o).checked:false;$$('[data-grp]',o).forEach(i=>opt.map[i.dataset.grp]=i.value)}
-        const R=isEmp?roadsEmp(tbl,hi,opt):roadsEquip(tbl,hi);const by=k=>R.filter(x=>x.state===k);const N=by('new');
+      const h=tbl[hi].map(rhead),isEmp=h.includes('lastname');let opt={skipOffice:true,skipTerm:true,useCreated:false,map:{},om:{}};
+      const dvals=[...new Set(tbl.slice(hi+1).map(r=>String(r[h.indexOf('dispatching')]||'').trim()).filter(Boolean))].sort();const allGroups=isEmp?[...new Set(tbl.slice(hi+1).flatMap(r=>String(r[h.indexOf('groups')]||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort():[];
+      const draw=()=>{if(isEmp){opt.skipOffice=$('#ris',o)?$('#ris',o).checked:true;opt.useCreated=$('#ric',o)?$('#ric',o).checked:false;opt.skipTerm=$('#rit',o)?$('#rit',o).checked:true;$$('[data-grp]',o).forEach(i=>opt.map[i.dataset.grp]=i.value)}
+        $$('[data-om]',o).forEach(i=>opt.om[i.dataset.om]=i.value);
+        const R=isEmp?roadsEmp(tbl,hi,opt):roadsEquip(tbl,hi,opt);const by=k=>R.filter(x=>x.state===k);const N=by('new');
         const offs=[...new Set(R.filter(x=>x.state==='nooffice').map(x=>x.disp||'(blank)'))];
         const noTab=isEmp?[]:[...new Set(N.map(x=>x.rec.office))].filter(id=>{const of=S.offices.find(q=>q.id===id);return of&&!tabOn(of,'veh')&&N.some(x=>x.rec.office===id&&x.coll==='vehicles')});
         const prev=$('#rip',o);const keep=prev?prev.scrollTop:0;
-        $('#rid',o).innerHTML=`${isEmp?`<div style="display:grid;gap:6px;margin-bottom:8px"><label style="font-size:13px"><input type="checkbox" id="ris" ${opt.skipOffice?'checked':''}> Skip office staff (Administrator, Project Manager, Billing, etc.)</label><label style="font-size:13px"><input type="checkbox" id="ric" ${opt.useCreated?'checked':''}> Use the Roads “CreatedOn” date as the start date <span class="mut">(52 people were bulk-created on 1/31/2025, so it is off by default)</span></label>
+        $('#rid',o).innerHTML=`<div style="margin-bottom:8px"><div style="font-size:13px;font-weight:600;margin-bottom:4px">Which office should each Roads group of people go into?</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px">${dvals.map(d=>{const cur=opt.om[d]!==undefined?opt.om[d]:autoOff(d);const n=tbl.slice(hi+1).filter(r=>String(r[h.indexOf('dispatching')]||'').trim()===d).length;return `<label style="font-size:12px;display:flex;flex-direction:column;gap:2px">Roads \u201c${esc(d)}\u201d (${n} rows)<select data-om="${esc(d)}"><option value="">\u2014 Skip these \u2014</option>${S.offices.filter(q=>allowed(q.id)).map(q=>`<option value="${esc(q.id)}"${cur===q.id?' selected':''}>${esc(q.tag)}</option>`).join('')}<option value="new:${esc(d)}"${cur==='new:'+d?' selected':''}>+ Create new office \u201c${esc(d)}\u201d</option></select></label>`}).join('')}</div></div>
+        ${isEmp?`<div style="display:grid;gap:6px;margin-bottom:8px"><label style="font-size:13px"><input type="checkbox" id="rit" ${opt.skipTerm?'checked':''}> Skip terminated / resigned people (Roads long-term status)</label><label style="font-size:13px"><input type="checkbox" id="ris" ${opt.skipOffice?'checked':''}> Skip office staff (Administrator, Project Manager, Billing, etc.)</label><label style="font-size:13px"><input type="checkbox" id="ric" ${opt.useCreated?'checked':''}> Use the Roads “CreatedOn” date as the start date <span class="mut">(52 people were bulk-created on 1/31/2025, so it is off by default)</span></label>
           <details><summary class="mut" style="cursor:pointer;font-size:12px">Roads groups → skills in this app (${allGroups.length}). Clear a box to skip that group.</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin-top:6px">${allGroups.map(x=>`<label style="font-size:12px;display:flex;flex-direction:column;gap:2px">${esc(x)}<input data-grp="${esc(x)}" value="${esc(opt.map[x]!==undefined?opt.map[x]:(GRPMAP[x]||x))}"></label>`).join('')}</div></details></div>`:''}
-        <p style="margin:8px 0"><b>${N.length}</b> new ${isEmp?'employees':'items'} ready${by('exists').length?`, ${by('exists').length} already in the tracker (skipped)`:''}${by('skipped').length?`, ${by('skipped').length} office staff skipped`:''}${by('nooffice').length?`, <span style="color:var(--bad)">${by('nooffice').length} with no matching Line Striping office (${esc(offs.join(', '))}) skipped</span>`:''}.</p>
+        <p style="margin:8px 0"><b>${N.length}</b> new ${isEmp?'employees':'items'} ready${by('exists').length?`, ${by('exists').length} already in the tracker (skipped)`:''}${by('skipped').length?`, ${by('skipped').length} skipped (${[...new Set(by('skipped').map(x=>x.kind))].join(' / ').toLowerCase()})`:''}${by('nooffice').length?`, <span style="color:var(--warn)">${by('nooffice').length} not imported because no office is chosen above (${esc(offs.join(', '))})</span>`:''}.</p>
         ${noTab.length?`<p class="mut" style="font-size:12px;color:var(--warn)">${noTab.map(id=>esc(OFFN(id))).join(', ')} has the Vehicles section turned off. Turn it on in Settings, Offices to see these.</p>`:''}
-        <div class="tw" id="rip" style="max-height:300px;overflow:auto"><table><thead><tr><th>Office</th><th>${isEmp?'Employee':'Unit'}</th><th>Type</th><th>${isEmp?'Skills':'Notes'}</th></tr></thead><tbody>${N.slice(0,300).map(x=>`<tr><td>${tagOf(x.rec.office)}</td><td><b>${esc(x.label)}</b></td><td>${esc(x.kind)}</td><td>${esc(x.sub)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut" style="text-align:center;padding:12px">Nothing new to add.</td></tr>'}</tbody></table></div>
+        <div class="tw" id="rip" style="max-height:300px;overflow:auto"><table><thead><tr><th>Office</th><th>${isEmp?'Employee':'Unit'}</th><th>Type</th><th>${isEmp?'Skills':'Notes'}</th></tr></thead><tbody>${N.slice(0,300).map(x=>`<tr><td>${String(x.rec.office).startsWith('new:')?`<span class="chip c-info">+ ${esc(String(x.rec.office).slice(4))}</span>`:tagOf(x.rec.office)}</td><td><b>${esc(x.label)}</b></td><td>${esc(x.kind)}</td><td>${esc(x.sub)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut" style="text-align:center;padding:12px">Nothing new to add.</td></tr>'}</tbody></table></div>
         <div style="margin-top:8px"><button class="btn pri" id="rigo" ${N.length?'':'disabled'}>Import ${N.length} ${isEmp?'employees':'items'}</button></div>`;
-        const np=$('#rip',o);if(np)np.scrollTop=keep;$$('#ris,#ric,[data-grp]',o).forEach(x=>x.onchange=draw);
+        const np=$('#rip',o);if(np)np.scrollTop=keep;$$('#ris,#ric,#rit,[data-grp],[data-om]',o).forEach(x=>x.onchange=draw);
         $('#rigo',o).onclick=async()=>{const b=$('#rigo',o);b.disabled=true;b.textContent='Importing…';
           try{const c0=cfgGet();if(isEmp){const have=new Set(c0.lists.skills.map(x=>x.toLowerCase()));const add=[...new Set(N.flatMap(x=>x.rec.skills))].filter(x=>!have.has(x.toLowerCase()));if(add.length)saveCfgQuiet({lists:{...c0.lists,skills:[...c0.lists.skills,...add]}})}
             else{const need=['Trailer','Sweeper'].filter(x=>N.some(y=>y.rec.cat===x)&&!c0.lists.eqcats.includes(x));if(need.length)saveCfgQuiet({lists:{...c0.lists,eqcats:[...c0.lists.eqcats,...need]}})}
+            const newOf={};N.forEach(x=>{const v=String(x.rec.office);if(v.startsWith('new:')&&!newOf[v]){const nm=v.slice(4);let id=nm.toLowerCase().replace(/[^a-z0-9]+/g,'')||uid();while(S.offices.some(q=>q.id===id)||Object.values(newOf).some(q=>q.id===id))id+='x';newOf[v]={id,tag:nm,name:nm,title:'OM',om:'',email:'',ls:false}}});
+            if(Object.keys(newOf).length){const orr=Object.values(newOf);orr.forEach(r=>localPut('offices',r));const {error}=await sb.from('records').upsert(orr.map(r=>rowOf('offices',r)));if(error)throw error;logChange('offices','add','Created office from Roads import: '+orr.map(r=>r.name).join(', '),orr[0].id)}
+            N.forEach(x=>{if(newOf[x.rec.office])x.rec.office=newOf[x.rec.office].id});
             const by2={};N.forEach(x=>(by2[x.coll]=by2[x.coll]||[]).push(x.rec));
             for(const c in by2){by2[c].forEach(r=>localPut(c,r));for(let i=0;i<by2[c].length;i+=100){const {error}=await sb.from('records').upsert(by2[c].slice(i,i+100).map(r=>rowOf(c,r)));if(error)throw error}
               logChange(c,'add','Imported '+by2[c].length+' from Roads',by2[c][0].id)}
