@@ -584,7 +584,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.12',APP_D='Dec 11, 2026';
+const APP_V='1.13',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -723,7 +723,7 @@ function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,emg:i
   ${rows.map(p=>{const oos=p.skills.includes('OOS');return `<tr class="${oos?'oos':''}"><td>${sel('people',p.id,'office',p.office,officeOpts())}</td><td><b style="${oos?'color:var(--bad)':''}">${esc(p.name)}</b></td>
    <td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${p.skills.map(s=>`<span class="chip ${skCls(s)}">${esc(s)}</span>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" style="font-weight:700;min-width:24px;justify-content:center;font-size:14px" data-skadd="${esc(p.id)}" title="Add or remove skills">+</button></div></td>
    <td><input type="date" data-ch="1" data-c="people" data-i="${esc(p.id)}" data-f="start" value="${esc(p.start)}" aria-label="Start date"><div class="mut" style="font-size:10px">${tenure(p.start)}</div></td>
-   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit certifications">${p.certs.map(c=>{const i=certInfo(p).find(z=>z.c===c);return i?`<span class="chip ${certCls(i.k)}" title="${esc(certTxt(i))}">${esc(c)} \u00b7 ${i.k==='over'?'expired':i.days+'d'}</span>`:`<span class="chip c-acc"${(p.certexp||{})[c]?` title="Expires ${mdy(p.certexp[c])}"`:''}>${esc(c)}</span>`}).join('')||'<span class="mut">Certs +</span>'}</div></td>
+   <td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${p.certs.map(c=>{const i=certInfo(p).find(z=>z.c===c);return i?`<span class="chip ${certCls(i.k)}" title="${esc(certTxt(i))}">${esc(c)} \u00b7 ${i.k==='over'?'expired':i.days+'d'}</span>`:`<span class="chip c-acc"${(p.certexp||{})[c]?` title="Expires ${mdy(p.certexp[c])}"`:''}>${esc(c)}</span>`}).join('')||'<span class="mut">No certs</span>'}<button type="button" class="chip sk" style="font-weight:700;min-width:24px;justify-content:center;font-size:14px" data-certadd="${esc(p.id)}" title="Add or remove certifications">+</button></div></td>
    <td>${dayPick(p)}</td>
    <td>${tg('people',p.id,'cp',p.cp,'yn')}</td><td class="mono">${ed('people',p.id,'phone',p.phone)}</td><td class="mono" style="font-size:11px">${ed('people',p.id,'imei',p.imei)}</td><td class="mono" style="font-size:11px">${p.cp||p.serial?ed('people',p.id,'serial',p.serial):'<span class="mut">—</span>'}</td><td>${mk(p.fuel)}</td><td>${mk(p.fob)}</td><td>${ed('people',p.id,'note',p.note)}</td><td>${editBtn('people',p.id)}</td></tr>`}).join('')}</tbody></table></div>`}
 
@@ -791,6 +791,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
   if(d.skadd){skPop(d.skadd,t);return}
+  if(d.certadd){certPop(d.certadd,t);return}
   if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;t.classList.toggle('on');t.setAttribute('aria-pressed',t.classList.contains('on'));const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
   if(d.skill){U.skill=(d.skill===U.skill||d.skill==='all')?'all':d.skill;render()}else if(d.off){U.office=d.off;const oo=S.offices.find(x=>x.id===d.off);if(oo&&oo.deftab&&tabOn(oo,oo.deftab))U.tab=oo.deftab;render()}else if(d.addoff){openEdit('offices')}else if(d.tab){U.tab=d.tab;render()}else if(d.goalert){U.tab='veh';U.vf='alert';render()}
   else if(d.vf){U.vf=d.vf;render()}else if(d.gf){U.gf=d.gf;render()}else if(d.pf){U.pf=d.pf;render()}else if(d.inv){U.inv=d.inv;render()}
@@ -973,6 +974,29 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
   document.body.appendChild(el);draw();
   const r=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(r.left,innerWidth-262))+'px';el.style.top=Math.min(r.bottom+6,innerHeight-el.offsetHeight-8)+'px';
   setTimeout(()=>{const off=e=>{if(!el.contains(e.target)&&!e.target.closest('[data-skadd]')){el.remove();document.removeEventListener('mousedown',off)}};document.addEventListener('mousedown',off)},0);
+  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){el.remove();document.removeEventListener('keydown',k)}})}
+function certPop(id,btn){const old=$('#cpop');if(old){const same=old.dataset.pid===id;old.remove();if(same)return}
+  const p=S.people.find(x=>x.id===id);if(!p)return;
+  const el=document.createElement('div');el.id='cpop';el.dataset.pid=id;
+  el.style.cssText='position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:10px;width:300px;max-height:70vh;overflow:auto';
+  const cur=()=>S.people.find(x=>x.id===id)||p;
+  const draw=()=>{const r=cur(),has=r.certs||[],ex=r.certexp||{};
+    el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(r.name)} \u2014 certifications</div>
+    <div style="display:flex;flex-direction:column;gap:4px">${CERTS.map(c=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer;flex:1;min-width:0"><input type="checkbox" data-ck="${esc(c)}" ${has.includes(c)?'checked':''}><span class="chip c-acc">${esc(c)}</span></label>${has.includes(c)?`<input type="date" data-cd="${esc(c)}" value="${esc(ex[c]||'')}" title="Expiration date" aria-label="${esc(c)} expiration date" style="width:140px">`:''}</div>`).join('')}</div>
+    <div class="mut" style="font-size:11px;margin-top:6px">Tick a certification, then enter the date it expires (leave blank if it does not expire).</div>
+    ${isAdmin()?`<div style="margin-top:8px;display:flex;gap:6px"><input id="cnew" maxlength="40" placeholder="New certification\u2026" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="cadd">Add</button></div>`:''}
+    <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
+    el.querySelectorAll('input[data-ck]').forEach(cb=>cb.onchange=()=>save(cb.dataset.ck,cb.checked,null));
+    el.querySelectorAll('input[data-cd]').forEach(i=>i.onchange=()=>save(i.dataset.cd,true,i.value));
+    const add=()=>{const v=($('#cnew').value||'').trim();if(!v)return;if(!CERTS.some(x=>x.toLowerCase()===v.toLowerCase())){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,certs:[...c.lists.certs,v]}})}
+      save(CERTS.find(x=>x.toLowerCase()===v.toLowerCase())||v,true,null)};
+    if($('#cadd',el)){$('#cadd',el).onclick=add;$('#cnew',el).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}}};
+  const save=(c,on,date)=>{const row=cur(),set=new Set(row.certs||[]),ex={...(row.certexp||{})};if(on)set.add(c);else{set.delete(c);delete ex[c]}if(date!==null){if(date)ex[c]=date;else delete ex[c]}
+    const ok=put('people',{...row,certs:[...set],certexp:ex},'edit','Certifications: '+(date!==null?c+' expires '+(date||'(none)'):(on?'added ':'removed ')+c));
+    const sy=el.scrollTop;if(ok===false){draw();return}setTimeout(()=>{draw();el.scrollTop=sy},0)};
+  document.body.appendChild(el);draw();
+  const r=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(r.left,innerWidth-312))+'px';el.style.top=Math.min(r.bottom+6,innerHeight-el.offsetHeight-8)+'px';
+  setTimeout(()=>{const off=e=>{if(!el.contains(e.target)&&!e.target.closest('[data-certadd]')){el.remove();document.removeEventListener('mousedown',off)}};document.addEventListener('mousedown',off)},0);
   document.addEventListener('keydown',function k(e){if(e.key==='Escape'){el.remove();document.removeEventListener('keydown',k)}})}
 function saveCfgQuiet(patch){SET.cfg={...(SET.cfg||{}),...patch};setSetting({cfg:SET.cfg});applyCfg()}
 
