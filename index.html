@@ -186,7 +186,7 @@ const OFFN=id=>(S.offices.find(o=>o.id===id)||{tag:id}).tag;
 const isAdmin=()=>ME&&ME.role==='admin';
 /* ---------- remembered view (office, tab, filters) per person on this device ---------- */
 const VIEWKEYS=['office','tab','vf','pf','gf','cat','inv','client','cview','cf','skill'];
-const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',sd:'',sw:'',pcf:{},tcf:{},cal:'',calo:'all',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
+const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:window.__cv||'cards',sd:'',sw:'',pcf:{},tcf:{},cal:'',calo:'all',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
 function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.sort=U.sort||{};ls.set('view:'+ME.id,JSON.stringify(o))}
 function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','eq','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
 
@@ -542,12 +542,12 @@ function renderNewPassword(first,cancel){
   $$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password'});
   if(cancel)$('#ncx').onclick=()=>boot();
   $('#np').onsubmit=async e=>{e.preventDefault();if(!chk())return;const {error}=await sb.auth.updateUser({password:$('#n1').value,data:{pw_set:true}});if(error){$('#nm').textContent=error.message;return}history.replaceState(null,'',location.pathname);if(cancel){toast('Password changed');boot();return}const {data}=await sb.auth.getUser();await enter(data.user,false)}}
-async function enter(user,fresh){if(fresh&&!(user.user_metadata&&user.user_metadata.pw_set)){renderNewPassword(true);return}const {data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+async function enter(user,fresh){window.__cv=(user.user_metadata&&user.user_metadata.cview)||'';if(fresh&&!(user.user_metadata&&user.user_metadata.pw_set)){renderNewPassword(true);return}const {data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(error||!prof){await sb.auth.signOut();renderLogin('Your profile could not be loaded. Ask an admin for help.');return}
   if(prof.role==='pending'){ME=null;renderPending();return}
   ME={id:prof.id,name:prof.name||prof.email,role:prof.role,offices:prof.offices||[]};
   try{await loadAll()}catch(e){shell(`<p style="color:var(--bad);font-size:13px">Could not load the tracker data: ${esc(e.message)}</p><button class="btn" id="so">Sign out</button>`);$('#so').onclick=lock;return}
-  applyCfg();await loadComments();await loadSnapshots();resetView();loadView();snapshotToday();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
+  applyCfg();await loadComments();await loadSnapshots();resetView();loadView();if(window.__cv)U.cview=window.__cv;snapshotToday();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
   subscribe();if(fresh)logSignin();startTimer();boot()}
 async function lock(){ME=null;resetView();clearInterval(tick);if(channel){sb.removeChannel(channel);channel=null}await sb.auth.signOut();renderLogin()}
 const ROLE_NOTE='';
@@ -774,7 +774,7 @@ document.addEventListener('click',e=>{
   if(d.sv!==undefined){const v=getSV()[+d.sv];if(v)applyView(v)}
   else if(d.svdel!==undefined){const a=getSV();a.splice(+d.svdel,1);putSV(a);render()}
   else if(d.svsave){saveViewDlg()}
-  else if(d.cv){U.cview=d.cv;render()}
+  else if(d.cv){U.cview=d.cv;window.__cv=d.cv;try{sb.auth.updateUser({data:{cview:d.cv}})}catch{}render()}
   else if(d.cf){U.cf=d.cf;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.go)e.target.click()});
 
