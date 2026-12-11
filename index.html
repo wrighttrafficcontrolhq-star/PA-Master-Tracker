@@ -584,7 +584,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.10',APP_D='Dec 11, 2026';
+const APP_V='1.11',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -961,10 +961,10 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
   const draw=()=>{const cur=(S.people.find(x=>x.id===id)||p).skills||[];
     el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(p.name)} — skills</div>
     <div style="display:flex;flex-direction:column;gap:2px">${skillList().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
-    <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0">${isAdmin()?skSel('','id="sknewcol"').replace('selected','').replace('<option value="c-acc">','<option value="c-acc" selected>'):''}<button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
+    <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
-    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet(),col=$('#sknewcol')?$('#sknewcol').value:'c-acc';saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]},skcol:{...c.skcol,[v]:col}})}
+    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
       const ex=skillList().find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
     $('#skaddnew').onclick=add;$('#sknew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}};
   const toggle=(sk,on)=>{const row=S.people.find(x=>x.id===id);if(!row)return;const set=new Set(row.skills||[]);on?set.add(sk):set.delete(sk);
