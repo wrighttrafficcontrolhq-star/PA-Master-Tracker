@@ -220,12 +220,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 /* ---------- login ---------- */
 const shell=(inner)=>{$('#root').innerHTML=`<div class="lock"><div class="lc"><div class="logo">PA</div><h2 style="margin:0">${esc(SET.title)}</h2>${inner}</div></div>`};
 function renderLogin(msg,ok){shell(`<p class="mut" style="font-size:12px;margin:4px 0 14px">Sign in with your work email to access your office</p>
-  <form id="lf" style="text-align:left"><div class="f" style="grid-template-columns:1fr"><label class="mut" for="le">Email</label><input id="le" type="email" required autocomplete="username" style="width:100%"></div>
+  <form id="lf" style="text-align:left"><div class="f" style="grid-template-columns:1fr"><label class="mut" for="le">Email</label><input id="le" type="email" required autocomplete="username" value="${esc(ls.get('email')||'')}" style="width:100%"></div>
   <div class="f" style="grid-template-columns:1fr"><label class="mut" for="lp">Password</label><input id="lp" type="password" required autocomplete="current-password" style="width:100%"></div>
-  <p style="color:var(--${ok?'good':'bad'});min-height:18px;font-size:12px;margin:8px 0 0" id="lm">${esc(msg||'')}</p>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer"><input type="checkbox" id="rm"${ls.get('email')?' checked':''}> Remember my email</label><p style="color:var(--${ok?'good':'bad'});min-height:18px;font-size:12px;margin:8px 0 0" id="lm">${esc(msg||'')}</p>
   <button class="btn pri" id="lg" style="width:100%;justify-content:center;margin-top:4px">${ic('lock')} Sign in</button></form>
   <button class="btn ghost sm" id="fp" style="margin-top:10px">Forgot password?</button>`);
-  $('#lf').onsubmit=async e=>{e.preventDefault();$('#lg').disabled=true;const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
+  if($('#le').value)$('#lp').focus();
+  $('#lf').onsubmit=async e=>{e.preventDefault();$('#lg').disabled=true;try{if($('#rm').checked)localStorage.setItem(LSK+'email',$('#le').value.trim());else localStorage.removeItem(LSK+'email')}catch{}const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
     if(error){renderLogin(error.message==='Invalid login credentials'?'That email or password is not right.':error.message);return}await enter(data.user,true)};
   $('#fp').onclick=async()=>{const em=$('#le').value.trim();if(!em){$('#lm').textContent='Type your email above first, then click Forgot password.';return}
     const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0]});renderLogin(error?error.message:'If that email has an account, a reset link is on its way.',!error)}}
