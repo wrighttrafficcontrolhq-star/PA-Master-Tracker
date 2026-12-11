@@ -101,7 +101,7 @@ button.tile{display:flex;flex-direction:column;justify-content:flex-start;align-
 .tile[data-go]{cursor:pointer}.tile[data-go]:hover{border-color:var(--acc)}.lk{text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.lk:hover{color:var(--acc)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--acc)}th.srt[data-dir=asc]::after{content:' \25B2';font-size:9px}th.srt[data-dir=desc]::after{content:' \25BC';font-size:9px}
 .pill.sv{display:inline-flex;align-items:center;gap:2px;padding:0}.pill.sv button{background:none;border:0;padding:5px 6px;font:inherit;color:inherit}.pill.sv button:last-child{color:var(--mut);padding-left:2px}
-.chip.sk{cursor:pointer;font-family:inherit}.chip.sk:hover{border-color:var(--acc)}.chip.sk.sel{outline:2px solid var(--acc);outline-offset:1px}
+.offdd{position:relative;display:inline-block}.offlist{position:absolute;z-index:70;top:calc(100% + 6px);left:0;min-width:280px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);padding:8px}.offlist[hidden]{display:none}.offlist input{width:100%;margin-bottom:6px}.offitems{max-height:min(55vh,420px);overflow:auto;display:flex;flex-direction:column;gap:1px}.offi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit}.offi:hover,.offi:focus-visible{background:var(--accs)}.offi.on{outline:1px solid var(--acc)}.offi small{display:block;color:var(--mut);font-size:11px}.offi b{color:var(--mut);font-weight:600}.chip.sk{cursor:pointer;font-family:inherit}.chip.sk:hover{border-color:var(--acc)}.chip.sk.sel{outline:2px solid var(--acc);outline-offset:1px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .cc2{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px}.cc2:hover{border-color:var(--acc)}.cc2.open{border-style:dashed}
 .cc2 .ch{display:flex;gap:6px;align-items:center}.cc2 .ch .sp{flex:1}.cc2 .cl{font-weight:700;font-size:14px}.cc2 .mut{font-size:12px}
@@ -269,8 +269,9 @@ function applyColFilters(){U.tcf=U.tcf||{};const skip=/^(Edit|Update Stock|Actio
       else th.innerHTML=`<input type="search" data-tcf="${ci}" data-k="${esc(k)}" placeholder="${esc(lab)}" aria-label="Filter ${esc(lab)}" value="${esc(f[ci]||'')}">`;
       fr.appendChild(th)});
     t.tHead.appendChild(fr)});tcfRun()}
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='INPUT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='offq'){const q=t.value.trim().toLowerCase();$$('#offlist .offi[data-q]').forEach(x=>x.hidden=!!q&&!x.dataset.q.includes(q));return}if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='INPUT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='SELECT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
+document.addEventListener('mousedown',e=>{const L=$('#offlist');if(L&&!L.hidden&&!e.target.closest('.offdd'))L.hidden=true});document.addEventListener('keydown',e=>{const L=$('#offlist');if(e.key==='Escape'&&L&&!L.hidden)L.hidden=true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tcfclear]');if(!b)return;const t=b.closest('table');U.tcf[t.dataset.tcfk]={};$$('[data-tcf]',t).forEach(x=>x.value='');tcfRun()});
 /* ---------- notes thread on a record ---------- */
 let CM={},CM_OK=true,HIST_OK=true;
@@ -584,7 +585,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.13',APP_D='Dec 11, 2026';
+const APP_V='1.14',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -614,7 +615,13 @@ const SCR={k:''};
 function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary'){renderSummary();return}if(U.page==='settings'){renderSettings();return}if(U.page==='dls'){renderDls();return}if(U.page==='cal'){renderCal();return}const y=window.scrollY,scKey=U.tab+'|'+(U.office||''),sc=SCR.k===scKey?$$('#pane .tw').map(e=>[e.scrollTop,e.scrollLeft]):[];const vis=S.offices.filter(o=>allowed(o.id));
   if(U.office!=='all'&&!vis.find(o=>o.id===U.office))U.office='all';
   const st=stats();
-  const pills=`<div class="pills" style="margin:14px 0 0"><button class="pill ${U.office==='all'?'on':''}" data-off="all">All offices<b>${vis.length}</b></button>${vis.map(o=>`<button class="pill ${U.office===o.id?'on':''}" data-off="${o.id}" title="${esc(o.name)}">${esc(o.tag||o.short)}<b>${S.crews.filter(c=>c.office===o.id).length}</b></button>`).join('')}${isAdmin()?`<button class="pill" data-addoff="1" title="Add office" aria-label="Add office">${ic('plus')}</button>`:''}</div>`;
+  if(vis.length===1&&U.office==='all')U.office=vis[0].id;
+  const sorted=[...vis].sort((a,b)=>String(a.tag||a.name).localeCompare(String(b.tag||b.name),undefined,{numeric:true,sensitivity:'base'}));
+  const curO=vis.find(o=>o.id===U.office),cnt=id=>S.crews.filter(c=>c.office===id).length;
+  const pills=`<div class="offdd" style="margin:14px 0 0"><button type="button" class="pill on" data-offtoggle="1" aria-haspopup="listbox" aria-expanded="false" style="font-size:13.5px;padding:7px 14px">${curO?esc(curO.tag||curO.name):'All offices'}<b>${curO?cnt(curO.id):vis.length}</b> <span aria-hidden="true">\u25be</span></button>
+    <div class="offlist" id="offlist" hidden role="listbox"><input type="search" id="offq" placeholder="Find an office\u2026" aria-label="Find an office" autocomplete="off">
+    <div class="offitems">${vis.length>1?`<button type="button" role="option" class="offi ${U.office==='all'?'on':''}" data-off="all" data-q="all offices"><span>All offices</span><b>${vis.length}</b></button>`:''}${sorted.map(o=>`<button type="button" role="option" class="offi ${U.office===o.id?'on':''}" data-off="${o.id}" data-q="${esc(((o.tag||'')+' '+(o.name||'')).toLowerCase())}"><span>${esc(o.tag||o.short||o.name)}<small>${esc(o.name||'')}</small></span><b>${cnt(o.id)}</b></button>`).join('')}</div>
+    ${isAdmin()?`<button type="button" class="offi" data-addoff="1" style="border-top:1px solid var(--line)"><span>${ic('plus')} Add office</span></button>`:''}</div></div>`;
   const cards=`<div class="ocards">${vis.filter(o=>U.office==='all'||o.id===U.office).map(o=>{const cr=S.crews.filter(c=>c.office===o.id),ve=S.vehicles.filter(v=>v.office===o.id),g=S.gsf.filter(x=>x.office===o.id).length/2,pe=S.people.filter(p=>p.office===o.id).length;
     const low=S.inventory.filter(i=>i.office===o.id&&i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
     const cell=(l,v,cls)=>`<div class="${cls||(v===0||v==='0'||v==='0/0'?'z':'')}"><span>${l}</span><b>${v}</b></div>`;
@@ -790,6 +797,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.shoff){U.showOff=!U.showOff;render();return}
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
+  if(d.offtoggle){const L=$('#offlist');if(L){L.hidden=!L.hidden;t.setAttribute('aria-expanded',String(!L.hidden));if(!L.hidden){const q=$('#offq');q.value='';$$('.offi',L).forEach(x=>x.hidden=false);q.focus()}}return}
   if(d.skadd){skPop(d.skadd,t);return}
   if(d.certadd){certPop(d.certadd,t);return}
   if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;t.classList.toggle('on');t.setAttribute('aria-pressed',t.classList.contains('on'));const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
