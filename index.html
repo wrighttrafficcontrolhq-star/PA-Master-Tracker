@@ -585,7 +585,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.15',APP_D='Dec 11, 2026';
+const APP_V='1.16',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -1020,7 +1020,7 @@ const unavailOn=(p,iso,dow)=>{const r=[];(p.off||[]).forEach(o=>{if(o.from<=iso&
   if(p.days&&p.days.length&&!p.days.includes(dow))r.push({k:'wk',t:'Not available '+dow+'s'});return r};
 const shortName=n=>{const a=String(n||'').trim().split(/\s+/);return a.length>1?a[0]+' '+a[a.length-1][0]+'.':a[0]};
 function calData(){const ym=U.cal||isoD(new Date()).slice(0,7),[Y,M]=ym.split('-').map(Number),days=new Date(Y,M,0).getDate();
-  const vis=S.offices.filter(o=>allowed(o.id)),oid=U.calo==='all'||!vis.some(o=>o.id===U.calo)?'all':U.calo;
+  const vis=S.offices.filter(o=>allowed(o.id)),oid=vis.length===1?vis[0].id:(U.calo==='all'||!vis.some(o=>o.id===U.calo)?'all':U.calo);
   const ppl=S.people.filter(p=>vis.some(o=>o.id===p.office)&&(oid==='all'||p.office===oid)&&!/^\(unassigned/i.test(p.name));
   const cells=[];for(let d=1;d<=days;d++){const dt=new Date(Y,M-1,d),iso=isoD(dt),dow=DAYS[(dt.getDay()+6)%7];
     const list=[];ppl.forEach(p=>{const r=unavailOn(p,iso,dow);if(r.length){const top=r.find(x=>x.k==='off')||r.find(x=>x.k==='loa')||r[0];list.push({p,top,all:r})}});
@@ -1032,7 +1032,7 @@ function renderCal(){const app=$('#app'),C=calData(),first=(C.cells[0].dt.getDay
   const cellH=c=>{const n=c.list.length,cls=c.iso===todayI?' today':'',wk=c.dt.getDay()===0||c.dt.getDay()===6?' wkend':'';
     return `<button type="button" class="calc${cls}${wk}" data-calday="${c.iso}"><span class="cd">${c.d}</span>${n?`<span class="cc">${n}</span>`:''}<span class="cnames">${c.list.slice(0,4).map(x=>`<span class="cn ${x.top.k}" title="${esc(x.p.name+' — '+x.top.t)}">${esc(shortName(x.p.name))}</span>`).join('')}${n>4?`<span class="cn more">+${n-4} more</span>`:''}</span></button>`};
   app.innerHTML=`<div class="sumh"><h2>Availability calendar</h2><span class="mut" style="font-size:12px">Who is off or not available, by day.</span><span class="sp"></span><button class="btn" data-sumback="1">← Back to tracker</button></div>
-  <div class="bar" style="margin-bottom:10px"><div class="pills">${[['all','All offices'],...C.vis.map(o=>[o.id,o.tag||o.name])].map(([k,l])=>`<button class="pill ${C.oid===k?'on':''}" data-calo="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>
+  <div class="bar" style="margin-bottom:10px"><div class="offdd">${(()=>{const so=[...C.vis].sort((a,b)=>String(a.tag||a.name).localeCompare(String(b.tag||b.name),undefined,{numeric:true,sensitivity:'base'})),cu=C.vis.find(o=>o.id===C.oid);return `<button type="button" class="pill on" data-offtoggle="1" aria-haspopup="listbox" aria-expanded="false" style="font-size:13.5px;padding:7px 14px">${cu?esc(cu.tag||cu.name):'All offices'}<b>${cu?1:C.vis.length}</b> <span aria-hidden="true">\u25be</span></button><div class="offlist" id="offlist" hidden role="listbox"><input type="search" id="offq" placeholder="Find an office\u2026" aria-label="Find an office" autocomplete="off"><div class="offitems">${C.vis.length>1?`<button type="button" role="option" class="offi ${C.oid==='all'?'on':''}" data-calo="all" data-q="all offices"><span>All offices</span><b>${C.vis.length}</b></button>`:''}${so.map(o=>`<button type="button" role="option" class="offi ${C.oid===o.id?'on':''}" data-calo="${esc(o.id)}" data-q="${esc(((o.tag||'')+' '+(o.name||'')).toLowerCase())}"><span>${esc(o.tag||o.name)}<small>${esc(o.name||'')}</small></span></button>`).join('')}</div></div>`})()}</div></div>
   <div class="calnav"><button class="btn sm" data-calm="${isoD(pm).slice(0,7)}">‹</button><b style="min-width:150px;text-align:center;font-size:16px">${MONN[C.M-1]} ${C.Y}</b><button class="btn sm" data-calm="${isoD(nm2).slice(0,7)}">›</button><button class="btn sm" data-calm="">Today</button><span class="sp"></span>${canTimeOff()?'<button class="btn sm" data-adpimp="1">Import from ADP…</button>':''}
     <span class="cn off">Time off</span><span class="cn loa">Leave (LOA)</span><span class="cn wk">Weekly day off</span></div>
   <div class="calg">${DAYS.map(d=>`<div class="calh">${d}</div>`).join('')}${lead}${C.cells.map(cellH).join('')}</div>
