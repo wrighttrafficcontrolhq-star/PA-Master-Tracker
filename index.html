@@ -186,11 +186,11 @@ const CFGDEF={ctl:{inspDays:60,docDays:30,onboard:90},
   perms:{om:{add:true,edit:true,del:true},dispatcher:{add:true,edit:true,del:true}},deftab:'sched'};
 let _cfg=null,CF={inspDays:60,docDays:30,onboard:90};
 function cfgGet(){if(_cfg)return _cfg;const c=SET.cfg||{},P=c.perms||{};
-  return _cfg={ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
+  return _cfg={ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
 function applyCfg(){_cfg=null;const c=cfgGet();CF=c.ctl;[[SKILLS,c.lists.skills],[CERTS,c.lists.certs],[EQCATS,c.lists.eqcats],[INVTYPES,c.lists.invtypes],[SUPROLES,c.lists.superroles]].forEach(([a,b])=>a.splice(0,a.length,...b))}
 const can=a=>{if(!ME)return false;if(ME.role==='admin')return true;if(ME.role==='viewer')return false;return (cfgGet().perms[ME.role]||{})[a]!==false};
 const canSee=f=>{if(!ME)return false;if(ME.role==='admin')return true;return !((cfgGet().hide[f]||[]).includes(ME.role))};
-const HIDEABLE=[['phone','Phone number','Phone Number'],['imei','IMEI','IMEI'],['fuel','Fuel PIN','Fuel PIN'],['fob','Key fob','Key Fob']];
+const HIDEABLE=[['phone','Phone number','Phone Number'],['imei','IMEI','IMEI'],['serial','Phone serial number','Serial #'],['fuel','Fuel PIN','Fuel PIN'],['fob','Key fob','Key Fob']];
 const CFCOLL=[['vehicles','Vehicles'],['people','Personnel'],['crews','Crews'],['inventory','Inventory items'],['gsf','GSF units']];
 const cfTypes={text:'',number:'num',date:'date',yesno:'bool'};
 const cfFields=c=>cfgGet().fields[c]||[];
@@ -266,7 +266,7 @@ window.addEventListener('appinstalled',()=>{deferredInstall=null;const b=$('#bin
 const SRCH=[
  ['crews','sched','Crews',r=>[r.lead,r.flagger,r.backup,r.client,r.vehicle,r.units,r.notes,'crew '+r.num],r=>`Crew #${r.num} · ${r.lead||''}`,r=>[r.flagger,r.client].filter(Boolean).join(' · ')],
  ['vehicles','veh','Vehicles',r=>[r.unit,r.plate,r.notes],r=>r.unit,r=>[r.status,r.plate].filter(Boolean).join(' · ')],
- ['people','pers','Staff',r=>[r.name,canSee('phone')?r.phone:'',canSee('imei')?r.imei:''],r=>r.name,r=>[canSee('phone')?r.phone:'',(r.skills||[]).includes('OOS')?'OOS':''].filter(Boolean).join(' · ')],
+ ['people','pers','Staff',r=>[r.name,canSee('phone')?r.phone:'',canSee('imei')?r.imei:'',canSee('serial')?r.serial:''],r=>r.name,r=>[canSee('phone')?r.phone:'',(r.skills||[]).includes('OOS')?'OOS':''].filter(Boolean).join(' · ')],
  ['supers','sched','Supervisors',r=>[r.name,r.vehicle],r=>r.name,r=>r.role],
  ['hires','sched','New employees',r=>[r.name,r.note],r=>r.name,r=>r.note],
  ['flaggers','sched','Unassigned flaggers',r=>[r.name],r=>r.name,()=>''],
@@ -403,7 +403,9 @@ const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="$
 /* ---------- field schemas for edit dialogs ---------- */
 const SKILLS=['Driver','Non-Driver','GSF Trained','One Man GSF','DOT','Crew Lead','Crew Lead in Training','OOS','Traveling','POV','Field Supervisor','OM'],INVTYPES=['Paint','Glass Beads','RPM','Other'],SUPROLES=['OM','OA','FS','DOT Manager'];
 const SKCOL={Driver:'c-info','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info','Field Supervisor':'c-good',OM:'c-acc'};
-const skCls=l=>SKCOL[l]??(String(l).startsWith('LOA')?'c-bad':'');
+const SKPAL=[['c-acc','Orange'],['c-info','Blue'],['c-good','Green'],['c-warn','Yellow'],['c-bad','Red'],['','Gray']];
+const skCls=l=>{const m=cfgGet().skcol||{};return m[l]??SKCOL[l]??(String(l).startsWith('LOA')?'c-bad':'')};
+const skSel=(l,attr)=>`<select ${attr} title="Color" style="padding:2px 4px;font-size:12px">${SKPAL.map(([v,n])=>`<option value="${v}"${skCls(l)===v?' selected':''}>${n}</option>`).join('')}</select>`;
 const skillList=()=>[...SKILLS,...new Set(S.people.flatMap(p=>p.skills||[]).filter(x=>!SKILLS.includes(x)))];
 const CERTS=['UGI','GSF','ATTSA','TMA','TCS','TCC','MD','PDOT'];
 const EQCATS=['Arrow Board','Light Tower','Message Board','Base Station','Portable Light'];
@@ -413,7 +415,7 @@ const SCHEMA={
  vehicles:{name:'Vehicle',f:[['office','Office','office'],['unit','Vehicle'],['insp','Inspection (M/YY)'],['roads','Roads','bool'],['verizon','Verizon','bool'],['plate','License plate'],['ins','Insurance card','date'],['reg','Registration','date'],['status','Status',['Assigned','Unassigned','OOS']],['spare','Spare keys','bool'],['notes','Notes','area']]},
  gsf:{name:'GSF unit',f:[['office','Office','office'],['unit','Unit #'],['status','Status',['','Assigned','Unassigned','Transferring','OOS']],['crew','Assigned crew #','num'],['details','Details']]},
  equipment:{name:'Equipment',f:[['office','Office','office'],['cat','Category',EQCATS],['unit','Unit ID'],['status','Status',['','Operable','OOS','Assigned','Unassigned']],['details','Details']]},
- people:{name:'Person',f:[['office','Office','office'],['name','Employee name'],['skills','Skills','multi',SKILLS],['start','Start date','date'],['certs','Certifications','multi',CERTS],['cp','Company phone','bool'],['phone','Phone number'],['imei','IMEI'],['fuel','Fuel PIN'],['fob','Key fob']]},
+ people:{name:'Person',f:[['office','Office','office'],['name','Employee name'],['skills','Skills','multi',SKILLS],['start','Start date','date'],['certs','Certifications','multi',CERTS],['cp','Company phone','bool'],['phone','Phone number'],['imei','IMEI'],['serial','Phone serial number'],['fuel','Fuel PIN'],['fob','Key fob']]},
  supers:{name:'Supervisor',f:[['office','Office','office'],['name','Name'],['role','Role',SUPROLES],['vehicle','Vehicle'],['gsf','GSF','bool']]},
  hires:{name:'New employee',f:[['office','Office','office'],['name','Name'],['start','Start date','date'],['note','Note']]},
  flaggers:{name:'Unassigned flagger',f:[['office','Office','office'],['name','Name']]},
@@ -424,7 +426,7 @@ const DEFAULTS=c=>{const o=U.office!=='all'&&allowed(U.office)?U.office:(officeO
   if(c==='vehicles')return{...b,unit:'',insp:'',roads:true,verizon:true,plate:'',ins:'',reg:'',status:'Unassigned',spare:false,notes:''};
   if(c==='gsf')return{...b,unit:'',status:'Unassigned',crew:0,details:''};
   if(c==='equipment')return{...b,cat:'Arrow Board',unit:'',status:'Operable',details:''};
-  if(c==='people')return{...b,name:'',skills:[],start:'',certs:[],cp:false,phone:'',imei:'',fuel:'',fob:''};
+  if(c==='people')return{...b,name:'',skills:[],start:'',certs:[],cp:false,phone:'',imei:'',serial:'',fuel:'',fob:''};
   if(c==='supers')return{...b,name:'',role:'FS',vehicle:'',gsf:false};
   if(c==='hires')return{...b,name:'',start:'',note:''};
   if(c==='flaggers')return{...b,name:''};
@@ -582,18 +584,18 @@ function vInv(st){const sum=(item,unit)=>st.inv.filter(i=>i.item===item&&i.unit=
    <td style="white-space:nowrap"><button class="btn sm" data-stk="in" data-i="${esc(i.id)}">${ic('dn')} Receive</button> <button class="btn sm" data-stk="out" data-i="${esc(i.id)}">${ic('up')} Use</button> <button class="ico" data-stk="cnt" data-i="${esc(i.id)}" title="Count">${ic('cnt')}</button> ${editBtn('inventory',i.id)}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:22px 0 8px;font-size:14px">Stock Activity</h3><div class="tw"><table><thead><tr><th>When</th><th>Office</th><th>Item</th><th>Type</th><th>Change</th><th>Balance</th><th>By</th><th>Note / Job</th></tr></thead><tbody>${stock.length?stock.map(s=>`<tr><td>${fmtDT(s.ts)}</td><td>${tagOf(s.office)}</td><td>${esc(s.item)} <span class="mut">${esc(s.unit)}</span></td><td>${esc(s.kind)}</td><td class="mono">${s.change>0?'+':''}${s.change}</td><td class="mono">${s.balance}</td><td>${esc(s.by)}</td><td>${esc(s.note)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No stock changes recorded yet. Use Receive, Use or Count to log one.</td></tr>'}</tbody></table></div>`}
 function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,unas:p=>UNAS.has(p.id),cp:p=>p.cp,fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
-  const rows=st.pe.filter(F[U.pf]||F.all).filter(p=>U.skill==='all'||p.skills.includes(U.skill)).filter(p=>hit(p.name,p.phone,p.imei,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
+  const rows=st.pe.filter(F[U.pf]||F.all).filter(p=>U.skill==='all'||p.skills.includes(U.skill)).filter(p=>hit(p.name,p.phone,p.imei,p.serial,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
   const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['unas','Unassigned',UNAS.size],['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
   const sk={Driver:'c-info','Non-Driver':'','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info',POV:'',  'Field Supervisor':'c-good',OM:'c-acc'};
   const mk=v=>!v?'<span class="mut">—</span>':(U.mask&&v!=='N/A'?'••••':`<span class="mono">${esc(v)}</span> <button class="ico" data-copy="${esc(v)}" title="Copy">${ic('copy')}</button>`);
   return `<div class="bar">${ch.map(([k,l,n])=>`<button class="pill ${U.pf===k?'on':''}" data-pf="${k}">${l}${n!=null?` (${n})`:''}</button>`).join('')}<span class="sp"></span><button class="btn sm" id="mk">${ic(U.mask?'eye':'eyeoff')} ${U.mask?'Show':'Mask'} PINs</button>${plus('people','Add Person').replace('btn sm','btn pri')}</div>
   <div class="legend">${skillList().map(l=>{const n=st.pe.filter(p=>p.skills.includes(l)).length;return n||U.skill===l?`<button type="button" class="chip sk ${skCls(l)}${U.skill===l?' sel':''}" data-skill="${esc(l)}">${esc(l)} (${n})</button>`:''}).join('')}${U.skill!=='all'?'<button type="button" class="chip sk" data-skill="all">\u2715 Clear filter</button>':''}</div>
-  <div class="tw"><table><thead><tr><th>Office</th><th>Employee Name</th><th>Skills</th><th>Start Date</th><th>Certifications</th><th>Company Phone</th><th>Phone Number</th><th>IMEI</th><th>Fuel PIN</th><th>Key Fob</th><th>Edit</th></tr></thead><tbody>
+  <div class="tw"><table><thead><tr><th>Office</th><th>Employee Name</th><th>Skills</th><th>Start Date</th><th>Certifications</th><th>Company Phone</th><th>Phone Number</th><th>IMEI</th><th>Serial #</th><th>Fuel PIN</th><th>Key Fob</th><th>Edit</th></tr></thead><tbody>
   ${rows.map(p=>{const oos=p.skills.includes('OOS');return `<tr class="${oos?'oos':''}"><td>${sel('people',p.id,'office',p.office,officeOpts())}</td><td><b style="${oos?'color:var(--bad)':''}">${esc(p.name)}</b></td>
-   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit skills">${p.skills.map(s=>`<button type="button" class="chip sk ${sk[s]??(s.startsWith('LOA')?'c-bad':'')}${U.skill===s?' sel':''}" data-skill="${esc(s)}" title="Show only ${esc(s)}">${esc(s)}</button>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" data-skadd="${esc(p.id)}" title="Add or remove skills" style="font-weight:700">+</button></div></td>
+   <td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${p.skills.map(s=>`<span class="chip ${skCls(s)}">${esc(s)}</span>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" style="font-weight:700;min-width:24px;justify-content:center;font-size:14px" data-skadd="${esc(p.id)}" title="Add or remove skills">+</button></div></td>
    <td><input type="date" data-ch="1" data-c="people" data-i="${esc(p.id)}" data-f="start" value="${esc(p.start)}" aria-label="Start date"><div class="mut" style="font-size:10px">${tenure(p.start)}</div></td>
    <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit certifications">${p.certs.map(c=>`<span class="chip c-acc">${esc(c)}</span>`).join('')||'<span class="mut">Certs +</span>'}</div></td>
-   <td>${tg('people',p.id,'cp',p.cp,'yn')}</td><td class="mono">${ed('people',p.id,'phone',p.phone)}</td><td class="mono" style="font-size:11px">${ed('people',p.id,'imei',p.imei)}</td><td>${mk(p.fuel)}</td><td>${mk(p.fob)}</td><td>${editBtn('people',p.id)}</td></tr>`}).join('')}</tbody></table></div>`}
+   <td>${tg('people',p.id,'cp',p.cp,'yn')}</td><td class="mono">${ed('people',p.id,'phone',p.phone)}</td><td class="mono" style="font-size:11px">${ed('people',p.id,'imei',p.imei)}</td><td class="mono" style="font-size:11px">${p.cp||p.serial?ed('people',p.id,'serial',p.serial):'<span class="mut">—</span>'}</td><td>${mk(p.fuel)}</td><td>${mk(p.fob)}</td><td>${editBtn('people',p.id)}</td></tr>`}).join('')}</tbody></table></div>`}
 
 /* ---------- stock, activity, PINs, export ---------- */
 function stockDlg(kind,id){const r=find('inventory',id);if(!r||!canEdit(r.office))return;const t={in:'Receive',out:'Use',cnt:'Count'}[kind];
@@ -759,7 +761,7 @@ function sCtl(C){const r=(id,l,sub,v,max)=>`<div class="sset"><label for="${id}"
    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-cfsave="1">Save</button><button class="btn" data-cfreset="1">Reset to standard (${CFGDEF.ctl.inspDays} / ${CFGDEF.ctl.docDays} / ${CFGDEF.ctl.onboard})</button></div>`}
 const LISTDEFS=[['skills','Skills (tags on people)'],['certs','Certifications'],['eqcats','Equipment categories'],['invtypes','Inventory types'],['superroles','Supervisor roles']];
 function sLists(C){return `<p class="mut" style="font-size:12px">These are the choices people see in drop-downs and filters. Removing a name only takes it off the list: records that already use it keep it.</p>`+LISTDEFS.map(([k,l])=>{const a=C.lists[k];
-  return `<div class="box" style="margin-bottom:12px"><h4>${l}</h4><div style="padding:10px"><div class="checks">${a.map((x,i)=>`<span class="chip">${esc(x)}${k==='skills'&&x==='OOS'?' <span title="Used by the app to mark people out of service">🔒</span>':` <button class="ico" data-lrm="${k}:${i}" aria-label="Remove ${esc(x)}">✕</button>`}</span>`).join('')}</div>
+  return `<div class="box" style="margin-bottom:12px"><h4>${l}</h4><div style="padding:10px"><div class="checks">${a.map((x,i)=>`<span class="chip${k==='skills'?' '+skCls(x):''}">${esc(x)}${k==='skills'?' '+skSel(x,'data-skcol="'+esc(x)+'"'):''}${k==='skills'&&x==='OOS'?' <span title="Used by the app to mark people out of service">🔒</span>':` <button class="ico" data-lrm="${k}:${i}" aria-label="Remove ${esc(x)}">✕</button>`}</span>`).join('')}</div>
    <div class="cmf" style="margin-top:8px"><input id="ln-${k}" maxlength="40" placeholder="Add to this list…" data-lenter="${k}"><button class="btn sm pri" data-ladd="${k}">Add</button></div></div></div>`}).join('')}
 const CFTYPES=[['text','Text'],['number','Number'],['date','Date'],['yesno','Yes / No'],['choice','Pick from a list']];
 function sFields(C){const c=U.fcoll||'vehicles',fs=C.fields[c]||[];
@@ -777,6 +779,7 @@ const TABNAMES=Object.fromEntries(TABKEYS.map(([k,l])=>[k,l.split(' (')[0]]));
 function sDef(C){return `<p class="mut" style="font-size:12px">Which section opens first. People who have used the app before reopen on whatever they last looked at.</p>
    <div class="sset"><label for="dt">Standard opening section</label><select id="dt">${TABKEYS.map(([k])=>`<option value="${k}"${C.deftab===k?' selected':''}>${TABNAMES[k]}</option>`).join('')}</select></div>
    <div class="box" style="margin-top:12px"><h4>Per office (used when someone picks that office)</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th>Office</th><th>Opens on</th></tr></thead><tbody>${S.offices.map(o=>`<tr><td>${tagOf(o.id)} ${esc(o.name)}</td><td><select data-odef="${esc(o.id)}"><option value="">Standard</option>${TABKEYS.filter(([k])=>tabOn(o,k)).map(([k])=>`<option value="${k}"${o.deftab===k?' selected':''}>${TABNAMES[k]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(U.page!=='settings'||t.dataset.skcol===undefined)return;const C=cfgGet();saveCfg({skcol:{...C.skcol,[t.dataset.skcol]:t.value}})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='settings')return;const d=b.dataset,C=cfgGet();
   if(d.stab){U.stab=d.stab;render()}
   else if(d.cfsave){const g=id=>Math.round(+$(id).value);const v={inspDays:g('#cf-insp'),docDays:g('#cf-doc'),onboard:g('#cf-onb')};if(Object.values(v).some(x=>!(x>=1&&x<=365))){toast('Enter whole numbers from 1 to 365');return}saveCfg({ctl:v});toast('Saved')}
@@ -803,11 +806,11 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
   el.style.cssText='position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:10px;width:250px;max-height:70vh;overflow:auto';
   const draw=()=>{const cur=(S.people.find(x=>x.id===id)||p).skills||[];
     el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(p.name)} — skills</div>
-    <div style="display:flex;flex-direction:column;gap:2px">${skillList().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div>
-    <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
+    <div style="display:flex;flex-direction:column;gap:2px">${skillList().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
+    <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0">${isAdmin()?skSel('','id="sknewcol"').replace('selected','').replace('<option value="c-acc">','<option value="c-acc" selected>'):''}<button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
-    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
+    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet(),col=$('#sknewcol')?$('#sknewcol').value:'c-acc';saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]},skcol:{...c.skcol,[v]:col}})}
       const ex=skillList().find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
     $('#skaddnew').onclick=add;$('#sknew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}};
   const toggle=(sk,on)=>{const row=S.people.find(x=>x.id===id);if(!row)return;const set=new Set(row.skills||[]);on?set.add(sk):set.delete(sk);
