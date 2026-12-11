@@ -44,6 +44,7 @@ td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr
 @media(max-width:700px){.calc{min-height:54px}.cnames{display:none}}
 .spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .asum{font-size:13px;font-weight:700;cursor:pointer;margin:14px 0 8px}.agrp{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--panel2)}.agrp>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none}.agrp>summary::-webkit-details-marker{display:none}.agrp>summary::before{content:'▸';margin-right:6px;color:var(--mut)}.agrp[open]>summary::before{content:'▾'}.agrp .an{flex:1;min-width:0}.agrp .as{font-size:11.5px;white-space:nowrap}.agrp ul{margin:0;padding:0 10px 8px}
+.frow th{padding:4px 6px;background:var(--panel);position:static}.frow input,.frow select{width:100%;min-width:70px;font-size:12px;padding:3px 6px;font-weight:400}
 .schedpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.dbtn.tdy{border-style:dashed;border-color:var(--acc)}.dbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .c-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
@@ -185,9 +186,9 @@ const OFFN=id=>(S.offices.find(o=>o.id===id)||{tag:id}).tag;
 const isAdmin=()=>ME&&ME.role==='admin';
 /* ---------- remembered view (office, tab, filters) per person on this device ---------- */
 const VIEWKEYS=['office','tab','vf','pf','gf','cat','inv','client','cview','cf','skill'];
-const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',sd:'',sw:'',cal:'',calo:'all',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
+const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',sd:'',sw:'',pcf:{},tcf:{},cal:'',calo:'all',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
 function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.sort=U.sort||{};ls.set('view:'+ME.id,JSON.stringify(o))}
-function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
+function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','eq','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
 
 /* ---------- settings (stored in the shared 'settings' record, written by admins) ---------- */
 const CFGDEF={ctl:{inspDays:60,docDays:30,onboard:90},
@@ -210,7 +211,7 @@ const cfVal=(f,v)=>f.type==='yesno'?(v?'Yes':'No'):(v??'');
 function applyCustomCols(){const colls={sched:['crews'],veh:['vehicles'],pers:['people'],inv:['inventory'],gsf:['gsf']}[U.tab]||[];
   $$('#pane table').forEach((t,ti)=>{const c=colls[ti];if(!c||!t.tHead)return;const fs=cfFields(c);if(!fs.length)return;
     const hr=t.tHead.rows[0],last=hr.cells[hr.cells.length-1],before=/^(Edit|Update Stock)$/i.test(last.textContent.trim())?last:null;
-    fs.forEach(f=>{const th=document.createElement('th');th.textContent=f.label;hr.insertBefore(th,before)});
+    fs.forEach(f=>{const th=document.createElement('th');th.textContent=f.label;hr.insertBefore(th,before);const fr=t.tHead.rows[1];if(fr&&fr.classList.contains('frow')){const e2=document.createElement('th');fr.insertBefore(e2,before?fr.cells[fr.cells.length-1]:null)}});
     [...t.tBodies[0].rows].forEach(r=>{const el=r.querySelector('[data-c][data-i]');if(!el)return;const id=el.dataset.i,rec=find(c,id);if(!rec)return;const lastTd=r.cells[r.cells.length-1],bt=before?lastTd:null;
       fs.forEach(f=>{const k='x_'+f.key,v=rec[k],td=document.createElement('td');
         td.innerHTML=f.type==='yesno'?tg(c,id,k,!!v,'yn'):f.type==='date'?`<input type="date" data-ch="1" data-c="${c}" data-i="${esc(id)}" data-f="${k}" value="${esc(v||'')}" aria-label="${esc(f.label)}">`:f.type==='choice'?sel(c,id,k,v||'',['',...(f.options||[])]):ed(c,id,k,v==null?'':String(v),{t:f.type==='number'?'num':'text'});
@@ -237,8 +238,8 @@ const noteTag=n=>{const p=n&&person(n);return p&&p.note&&canSee('note')?` <span 
 const oosTag=n=>(n&&isOOS(n)?' <span class="chip c-bad">OOS</span>':'')+offTag(n)+noteTag(n);
 const dispOf=(c,r)=>c==='crews'?`Crew #${r.num}`:(r.name||r.unit||r.item||r.tag||r.id);
 /* ---------- which sections each office uses (set per office by an admin) ---------- */
-const TABKEYS=[['sched','Scheduling (crews, supervisors, new hires)'],['veh','Vehicles'],['gsf','GSF & Equipment'],['inv','Inventory'],['pers','Personnel']];
-const tabOn=(o,t)=>{const off=typeof o==='string'?S.offices.find(x=>x.id===o):o;if(!off)return true;if(Array.isArray(off.tabs))return off.tabs.includes(t);return t==='inv'?!!off.ls:true};
+const TABKEYS=[['sched','Scheduling (crews, supervisors, new hires)'],['veh','Vehicles'],['gsf','GSF & Field Equipment'],['inv','Inventory'],['pers','Personnel']];
+const tabOn=(o,t)=>{if(t==='eq')t='gsf';const off=typeof o==='string'?S.offices.find(x=>x.id===o):o;if(!off)return true;if(Array.isArray(off.tabs))return off.tabs.includes(t);return t==='inv'?!!off.ls:true};
 /* ---------- crew cards ---------- */
 const cardMode=()=>U.cview==='cards'||(U.cview==='auto'&&window.innerWidth<700);
 const crewCards=list=>`<div class="cgrid">${list.map(c=>`<div class="cc2${filled(c)?'':' open'}" data-edit="1" data-c="crews" data-i="${esc(c.id)}"><div class="ch">${tagOf(c.office)}<b>Crew #${c.num}</b><span class="sp"></span>${c.gsf?'<span class="chip c-acc">GSF</span>':''}${cmBadge('crews',c.id)}</div>
@@ -249,6 +250,25 @@ function applySort(){U.sort=U.sort||{};$$('#pane table').forEach((t,ti)=>{if(!t.
   [...t.tHead.rows[0].cells].forEach((h,ci)=>{if(skip.test(h.textContent.trim()))return;h.classList.add('srt');h.dataset.sk=key;h.dataset.sc=ci;h.dataset.dir=st&&st.c===ci?st.d:'';h.title='Click to sort'});
   if(st){const tb=t.tBodies[0],rows=[...tb.rows];const val=r=>{const c=r.cells[st.c];if(!c)return'';const d=c.querySelector('input[type=date]');if(d)return d.value;const se=c.querySelector('select');if(se&&se.selectedOptions[0])return se.selectedOptions[0].text;return c.innerText.replace(/\s+/g,' ').trim().replace(/^—$/,'')};
     const col=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});rows.sort((a,b)=>{const x=val(a),y=val(b);if(!x&&y)return 1;if(x&&!y)return-1;return col.compare(x,y)*(st.d==='desc'?-1:1)});rows.forEach(r=>tb.appendChild(r))}})}
+/* ---------- column filters on every table ---------- */
+const TCV=c=>{if(!c)return'';const d=c.querySelector('input[type=date]');if(d)return d.value;const se=c.querySelector('select');if(se&&se.selectedOptions[0])return se.selectedOptions[0].text.trim();return c.innerText.replace(/\s+/g,' ').trim().replace(/^—$/,'')};
+function tcfRun(){$$('#pane table').forEach(t=>{const k=t.dataset.tcfk;if(!k||!t.tBodies[0])return;const f=(U.tcf||{})[k]||{};const act=Object.entries(f).filter(([,v])=>v&&String(v).trim());
+  [...t.tBodies[0].rows].forEach(r=>{if(r.cells.length<2)return;r.style.display=act.every(([ci,v])=>{const x=TCV(r.cells[+ci]).toLowerCase();return t.dataset['tcs'+ci]?x===v.toLowerCase():x.includes(v.trim().toLowerCase())})?'':'none'});
+  const b=t.querySelector('[data-tcfclear]');if(b){b.disabled=!act.length;b.textContent='\u2715 Clear'+(act.length?' ('+act.length+')':'')}})}
+function applyColFilters(){U.tcf=U.tcf||{};const skip=/^(Edit|Update Stock|Actions|Spare Keys|Insurance Card|Registration|Inspection)$/i;
+  $$('#pane table').forEach((t,ti)=>{if(!t.tHead||t.tHead.querySelector('.frow')||!t.tBodies[0]||t.tBodies[0].rows.length<2)return;const hr=t.tHead.rows[0],k=U.tab+':'+ti;t.dataset.tcfk=k;const f=U.tcf[k]||{};const fr=document.createElement('tr');fr.className='frow';
+    [...hr.cells].forEach((h,ci)=>{const th=document.createElement('th'),lab=h.textContent.trim();
+      if(ci===hr.cells.length-1&&/^(Edit|Update Stock|Actions)$/i.test(lab)){th.innerHTML='<button type="button" class="btn sm" data-tcfclear="1" disabled>\u2715 Clear</button>';fr.appendChild(th);return}
+      if(skip.test(lab)){fr.appendChild(th);return}
+      const vals=[...t.tBodies[0].rows].filter(r=>r.cells.length>1).map(r=>TCV(r.cells[ci])),ds=[...new Set(vals)].filter(Boolean);
+      if(ds.length>1&&ds.length<=12){t.dataset['tcs'+ci]='1';const o=ds.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(f[ci]&&!o.includes(f[ci]))o.push(f[ci]);
+        th.innerHTML=`<select data-tcf="${ci}" data-k="${esc(k)}" aria-label="Filter ${esc(lab)}"><option value="">All</option>${o.map(v=>`<option${f[ci]===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`}
+      else th.innerHTML=`<input type="search" data-tcf="${ci}" data-k="${esc(k)}" placeholder="${esc(lab)}" aria-label="Filter ${esc(lab)}" value="${esc(f[ci]||'')}">`;
+      fr.appendChild(th)});
+    t.tHead.appendChild(fr)});tcfRun()}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='INPUT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='SELECT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tcfclear]');if(!b)return;const t=b.closest('table');U.tcf[t.dataset.tcfk]={};$$('[data-tcf]',t).forEach(x=>x.value='');tcfRun()});
 /* ---------- notes thread on a record ---------- */
 let CM={},CM_OK=true,HIST_OK=true;
 async function loadComments(){try{const {data,error}=await sb.from('comments').select('*').order('created_at');if(error)throw error;CM={};(data||[]).forEach(x=>{(CM[x.coll+'|'+x.record_id]=CM[x.coll+'|'+x.record_id]||[]).push(x)});CM_OK=true}catch{CM={};CM_OK=false}}
@@ -282,7 +302,7 @@ const SRCH=[
  ['hires','sched','New employees',r=>[r.name,r.note],r=>r.name,r=>r.note],
  ['flaggers','sched','Unassigned flaggers',r=>[r.name],r=>r.name,()=>''],
  ['gsf','gsf','GSF units',r=>[r.unit,r.details],r=>'GSF '+r.unit,r=>r.status],
- ['equipment','gsf','Equipment',r=>[r.unit,r.details,r.cat],r=>r.unit,r=>r.cat],
+ ['equipment','eq','Equipment',r=>[r.unit,r.details,r.cat],r=>r.unit,r=>r.cat],
  ['inventory','inv','Inventory',r=>[r.item,r.notes],r=>r.item,r=>`${r.onhand} ${r.unit}`]];
 function searchResults(text){const s=text.trim().toLowerCase();if(s.length<2)return[];const out=[];
   SRCH.forEach(([c,tab,label,fields,main,sub])=>{const rows=S[c].filter(r=>allowed(r.office)&&tabOn(r.office,tab)&&fields(r).join(' ').toLowerCase().includes(s)).slice(0,6);if(rows.length)out.push({c,tab,label,rows,main,sub})});return out}
@@ -563,12 +583,12 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
    ${tOn('veh')?`<button class="tile" data-goalert="1"><div class="k">Inspection Alerts <span style="color:var(--warn)">${ic('warn')}</span></div><div class="n" style="color:var(--warn)">${alerts}<span class="mut" style="font-size:12px;font-weight:500"> vehicles</span></div><div class="s">${over} overdue / OOS \u00b7 Click to filter</div></button>`:''}
    ${tOn('gsf')?`<div class="tile" data-go="gsf:gf:all" role="link" tabindex="0"><div class="k">GSF Sets (2 units each) <span style="color:var(--acc)">${ic('radio')}</span></div><div class="n">${gA/2}<span class="mut" style="font-size:13px;font-weight:500"> / ${gs.length/2} sets assigned</span></div><div class="s"><span class="lk" data-go="gsf:gf:un">${gU/2} sets available</span> \u2022 <span class="lk" style="color:var(--info)" data-go="gsf:gf:tr">${gT/2} sets transferring</span> \u2022 <span style="color:var(--bad)">${eq.filter(e=>e.status==='OOS').length} equip OOS</span></div></div>`:''}
    ${tOn('pers')?`<div class="tile" data-go="pers:pf:all" role="link" tabindex="0"><div class="k">Personnel <span style="color:var(--acc)">${ic('phone')}</span></div><div class="n">${pe.length}<span class="mut" style="font-size:13px;font-weight:500"> roster</span></div><div class="s"><span class="lk" style="color:var(--bad)" data-go="pers:pf:oos">${pe.filter(p=>(p.skills||[]).includes('OOS')).length} OOS</span></div></div>`:''}</div>`;
-  const tabs=[['sched','users','Scheduling',cr.length],['veh','truck','Vehicles',ve.length],['gsf','wrench','GSF & Equipment',gs.length+eq.length],['inv','box','Inventory',st.inv.length],['pers','phone','Personnel',pe.length]];
-  const vt=tabs.filter(t=>tOn(t[0]));if(vt.length&&!vt.some(t=>t[0]===U.tab))U.tab=vt[0][0];
+  const tabs=[['sched','users','Scheduling',cr.length],['veh','truck','Vehicles',ve.length],['gsf','wrench','GSF',gs.length],['eq','build','Field Equipment',eq.length],['inv','box','Inventory',st.inv.length],['pers','phone','Personnel',pe.length]];
+  const vt=tabs.filter(t=>tOn(t[0]==='eq'?'gsf':t[0]));if(vt.length&&!vt.some(t=>t[0]===U.tab))U.tab=vt[0][0];
   const tabbar=`<div class="tabs" role="tablist">${vt.map(t=>`<button class="tab ${U.tab===t[0]?'on':''}" role="tab" data-tab="${t[0]}">${ic(t[1])} ${t[2]} <span class="mut">(${t[3]})</span></button>`).join('')}<span class="sp"></span><span class="mut" style="font-size:11px">${ic('pencil')} Click any cell to edit inline</span></div>`;
   const banner=dbMode==='local'?'<div class="banner">Preview mode: changes are saved in this browser only. Open the published page to save for everyone.</div>':'';
-  app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
-  applyCustomCols();applyHidden();applySort();window.scrollTo(0,y);saveView()}
+  app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,eq:vEq,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
+  applyCustomCols();applyHidden();applySort();applyColFilters();window.scrollTo(0,y);saveView()}
 
 /* ---------- views ---------- */
 const plus=(c,l='Add')=>`<button class="btn sm" data-add="${c}">${ic('plus')} ${l}</button>`;
@@ -613,12 +633,11 @@ function vVeh(st){const all=st.ve;const F={all:()=>true,asg:v=>v.status==='Assig
 function vGsf(st){const F={all:()=>true,asg:g=>g.status==='Assigned',un:g=>g.status==='Unassigned',tr:g=>g.status==='Transferring',oos:g=>g.status==='OOS'};
   const g=st.gs.filter(F[U.gf]||F.all).filter(x=>hit(x.unit,x.details,OFFN(x.office),crewLabel(x.office,x.crew)));
   const ch=[['all','All'],['asg','Assigned'],['un','Unassigned'],['tr','Transferring'],['oos','OOS']];const n=k=>k==='all'||k==='oos'?'':` (${st.gs.filter(F[k]).length})`;
-  const cats=[...new Set(S.equipment.map(e=>e.cat))];const e=st.eq.filter(x=>(U.cat==='all'||x.cat===U.cat)&&hit(x.unit,x.details,x.cat,OFFN(x.office)));
-  const sc={Assigned:'c-good',Unassigned:'c-warn',Transferring:'c-info',OOS:'c-bad',Operable:'c-good'};
-  return `<div class="two"><div><div class="bar"><b>GSF Units (${st.gs.length}) · ${st.gs.length/2} sets</b></div><div class="bar">${ch.map(([k,l])=>`<button class="pill ${U.gf===k?'on':''}" data-gf="${k}">${l}${n(k)}</button>`).join('')}<span class="sp"></span>${plus('gsf','Add GSF').replace('btn sm','btn pri')}</div>
-   <div class="tw"><table><thead><tr><th>Office</th><th>Unit #</th><th>Status</th><th>Assigned Crew</th><th>Details</th><th>Edit</th></tr></thead><tbody>${g.map(x=>`<tr><td>${tagOf(x.office)}</td><td class="mono"><b>${esc(x.unit)}</b></td><td>${sel('gsf',x.id,'status',x.status,['','Assigned','Unassigned','Transferring','OOS'])}</td><td>${esc(crewLabel(x.office,x.crew))||'<span class="mut">—</span>'}</td><td>${ed('gsf',x.id,'details',x.details)}</td><td>${editBtn('gsf',x.id)}</td></tr>`).join('')}</tbody></table></div></div>
-   <div><div class="bar"><b>Field Equipment (${st.eq.length})</b></div><div class="bar"><select id="eqc" aria-label="Equipment category"><option value="all">All Categories</option>${cats.map(c=>`<option${c===U.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><span class="sp"></span>${plus('equipment','Add Item').replace('btn sm','btn pri')}</div>
-   <div class="tw"><table><thead><tr><th>Office</th><th>Category</th><th>Unit ID</th><th>Status</th><th>Details</th><th>Edit</th></tr></thead><tbody>${e.map(x=>`<tr class="${x.status==='OOS'?'oos':''}"><td>${tagOf(x.office)}</td><td>${esc(x.cat)}</td><td class="mono"><b>${esc(x.unit)}</b></td><td>${sel('equipment',x.id,'status',x.status,['','Operable','OOS','Assigned','Unassigned'])}</td><td>${ed('equipment',x.id,'details',x.details)}</td><td>${editBtn('equipment',x.id)}</td></tr>`).join('')}</tbody></table></div></div></div>`}
+  return `<div class="bar"><b>GSF Units (${st.gs.length}) · ${st.gs.length/2} sets</b>${ch.map(([k,l])=>`<button class="pill ${U.gf===k?'on':''}" data-gf="${k}">${l}${n(k)}</button>`).join('')}<span class="sp"></span>${plus('gsf','Add GSF').replace('btn sm','btn pri')}</div>
+   <div class="tw"><table><thead><tr><th>Office</th><th>Unit #</th><th>Status</th><th>Assigned Crew</th><th>Details</th><th>Edit</th></tr></thead><tbody>${g.map(x=>`<tr><td>${tagOf(x.office)}</td><td class="mono"><b>${esc(x.unit)}</b></td><td>${sel('gsf',x.id,'status',x.status,['','Assigned','Unassigned','Transferring','OOS'])}</td><td>${esc(crewLabel(x.office,x.crew))||'<span class="mut">—</span>'}</td><td>${ed('gsf',x.id,'details',x.details)}</td><td>${editBtn('gsf',x.id)}</td></tr>`).join('')}</tbody></table></div>`}
+function vEq(st){const cats=[...new Set(S.equipment.map(e=>e.cat))];const e=st.eq.filter(x=>(U.cat==='all'||x.cat===U.cat)&&hit(x.unit,x.details,x.cat,OFFN(x.office)));
+  return `<div class="bar"><b>Field Equipment (${st.eq.length})</b><select id="eqc" aria-label="Equipment category"><option value="all">All Categories</option>${cats.map(c=>`<option${c===U.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><span class="sp"></span>${plus('equipment','Add Item').replace('btn sm','btn pri')}</div>
+   <div class="tw"><table><thead><tr><th>Office</th><th>Category</th><th>Unit ID</th><th>Status</th><th>Details</th><th>Edit</th></tr></thead><tbody>${e.map(x=>`<tr class="${x.status==='OOS'?'oos':''}"><td>${tagOf(x.office)}</td><td>${esc(x.cat)}</td><td class="mono"><b>${esc(x.unit)}</b></td><td>${sel('equipment',x.id,'status',x.status,['','Operable','OOS','Assigned','Unassigned'])}</td><td>${ed('equipment',x.id,'details',x.details)}</td><td>${editBtn('equipment',x.id)}</td></tr>`).join('')}</tbody></table></div>`}
 function vInv(st){const sum=(item,unit)=>st.inv.filter(i=>i.item===item&&i.unit===unit).reduce((a,i)=>a+(+i.onhand||0),0);
   const low=st.inv.filter(i=>i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
   const ch=[['all','All'],['low','Low / empty'],...INVTYPES.map(x=>[x,x])];
@@ -633,13 +652,22 @@ function vInv(st){const sum=(item,unit)=>st.inv.filter(i=>i.item===item&&i.unit=
    <td style="white-space:nowrap"><button class="btn sm" data-stk="in" data-i="${esc(i.id)}">${ic('dn')} Receive</button> <button class="btn sm" data-stk="out" data-i="${esc(i.id)}">${ic('up')} Use</button> <button class="ico" data-stk="cnt" data-i="${esc(i.id)}" title="Count">${ic('cnt')}</button> ${editBtn('inventory',i.id)}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:22px 0 8px;font-size:14px">Stock Activity</h3><div class="tw"><table><thead><tr><th>When</th><th>Office</th><th>Item</th><th>Type</th><th>Change</th><th>Balance</th><th>By</th><th>Note / Job</th></tr></thead><tbody>${stock.length?stock.map(s=>`<tr><td>${fmtDT(s.ts)}</td><td>${tagOf(s.office)}</td><td>${esc(s.item)} <span class="mut">${esc(s.unit)}</span></td><td>${esc(s.kind)}</td><td class="mono">${s.change>0?'+':''}${s.change}</td><td class="mono">${s.balance}</td><td>${esc(s.by)}</td><td>${esc(s.note)}</td></tr>`).join(''):'<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No stock changes recorded yet. Use Receive, Use or Count to log one.</td></tr>'}</tbody></table></div>`}
 function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,unas:p=>UNAS.has(p.id),cp:p=>p.cp,oos:p=>(p.skills||[]).includes('OOS'),fuel:p=>p.fuel&&p.fuel!=='N/A',fob:p=>p.fob&&p.fob!=='N/A'};
-  const rows=st.pe.filter(F[U.pf]||F.all).filter(p=>U.skill==='all'||p.skills.includes(U.skill)).filter(p=>hit(p.name,p.note,p.phone,p.imei,p.serial,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
+  const pc=U.pcf||{},lc=x=>String(x||'').toLowerCase(),has=v=>v&&v!=='N/A';
+  const PF=p=>{if(pc.office&&p.office!==pc.office)return false;if(pc.name&&pc.name.trim()&&!lc(p.name).includes(lc(pc.name).trim()))return false;if(pc.skill&&!(p.skills||[]).includes(pc.skill))return false;if(pc.cert&&!(p.certs||[]).includes(pc.cert))return false;
+    if(pc.day){const d=p.days||[];if(d.length&&!d.includes(pc.day))return false}if(pc.cp&&(pc.cp==='y')!==!!p.cp)return false;
+    for(const k of ['phone','imei','serial','note'])if(pc[k]&&pc[k].trim()&&!lc(p[k]).includes(lc(pc[k]).trim()))return false;
+    for(const k of ['fuel','fob'])if(pc[k]&&(pc[k]==='y')!==!!has(p[k]))return false;return true};
+  const nF=Object.values(pc).filter(v=>v&&String(v).trim()).length;
+  const rows=st.pe.filter(F[U.pf]||F.all).filter(PF).filter(p=>U.skill==='all'||p.skills.includes(U.skill)).filter(p=>hit(p.name,p.note,p.phone,p.imei,p.serial,p.fuel,p.fob,p.skills.join(' '),p.certs.join(' '),OFFN(p.office)));
   const ch=[['all','All Staff',st.pe.length],['cp','Company Phone',st.pe.filter(F.cp).length],['unas','Unassigned',UNAS.size],['fuel','Has Fuel PIN'],['fob','Has Key Fob']];
   const sk={Driver:'c-info','Non-Driver':'','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info',POV:'',  'Field Supervisor':'c-good',OM:'c-acc'};
   const mk=v=>!v?'<span class="mut">—</span>':(U.mask&&v!=='N/A'?'••••':`<span class="mono">${esc(v)}</span> <button class="ico" data-copy="${esc(v)}" title="Copy">${ic('copy')}</button>`);
-  return `<div class="bar">${ch.map(([k,l,n])=>`<button class="pill ${U.pf===k?'on':''}" data-pf="${k}">${l}${n!=null?` (${n})`:''}</button>`).join('')}<span class="sp"></span><button class="btn sm" id="mk">${ic(U.mask?'eye':'eyeoff')} ${U.mask?'Show':'Mask'} PINs</button>${plus('people','Add Person').replace('btn sm','btn pri')}</div>
+  return `<div class="bar">${ch.map(([k,l,n])=>`<button class="pill ${U.pf===k?'on':''}" data-pf="${k}">${l}${n!=null?` (${n})`:''}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-pcfclear="1"${nF||U.pf!=='all'||U.skill!=='all'?'':' disabled'}>✕ Clear Filters${nF?' ('+nF+')':''}</button><button class="btn sm" id="mk">${ic(U.mask?'eye':'eyeoff')} ${U.mask?'Show':'Mask'} PINs</button>${plus('people','Add Person').replace('btn sm','btn pri')}</div>
   <div class="legend">${skillList().map(l=>{const n=st.pe.filter(p=>p.skills.includes(l)).length;return n||U.skill===l?`<button type="button" class="chip sk ${skCls(l)}${U.skill===l?' sel':''}" data-skill="${esc(l)}">${esc(l)} (${n})</button>`:''}).join('')}${U.skill!=='all'?'<button type="button" class="chip sk" data-skill="all">\u2715 Clear filter</button>':''}</div>
-  <div class="tw"><table><thead><tr><th>Office</th><th>Employee Name</th><th>Skills</th><th>Start Date</th><th>Certifications</th><th>Available Days</th><th>Company Phone</th><th>Phone Number</th><th>IMEI</th><th>Serial #</th><th>Fuel PIN</th><th>Key Fob</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
+  <div class="tw"><table><thead><tr><th>Office</th><th>Employee Name</th><th>Skills</th><th>Start Date</th><th>Certifications</th><th>Available Days</th><th>Company Phone</th><th>Phone Number</th><th>IMEI</th><th>Serial #</th><th>Fuel PIN</th><th>Key Fob</th><th>Notes</th><th>Edit</th></tr>${(()=>{const T=(k,ph)=>`<th><input type="search" id="pcf-${k}" data-pcf="${k}" placeholder="${ph||''}" value="${esc(pc[k]||'')}"></th>`,
+      S2=(k,opts)=>`<th><select data-pcf="${k}"><option value="">All</option>${opts.map(([v,l])=>`<option value="${esc(v)}"${pc[k]===v?' selected':''}>${esc(l)}</option>`).join('')}</select></th>`,
+      YN=[['y','Yes'],['n','No']];
+      return `<tr class="frow">${S2('office',S.offices.filter(o=>allowed(o.id)).map(o=>[o.id,o.tag||o.name]))}${T('name','Name')}${S2('skill',skillList().map(x=>[x,x]))}<th></th>${S2('cert',CERTS.map(x=>[x,x]))}${S2('day',DAYS.map(x=>[x,x]))}${S2('cp',YN)}${T('phone')}${T('imei')}${T('serial')}${S2('fuel',[['y','Has'],['n','None']])}${S2('fob',[['y','Has'],['n','None']])}${T('note')}<th></th></tr>`})()}</thead><tbody>
   ${rows.map(p=>{const oos=p.skills.includes('OOS');return `<tr class="${oos?'oos':''}"><td>${sel('people',p.id,'office',p.office,officeOpts())}</td><td><b style="${oos?'color:var(--bad)':''}">${esc(p.name)}</b></td>
    <td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${p.skills.map(s=>`<span class="chip ${skCls(s)}">${esc(s)}</span>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" style="font-weight:700;min-width:24px;justify-content:center;font-size:14px" data-skadd="${esc(p.id)}" title="Add or remove skills">+</button></div></td>
    <td><input type="date" data-ch="1" data-c="people" data-i="${esc(p.id)}" data-f="start" value="${esc(p.start)}" aria-label="Start date"><div class="mut" style="font-size:10px">${tenure(p.start)}</div></td>
@@ -706,6 +734,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches(
   f.querySelectorAll('select[data-veh]').forEach(sl=>{sl.innerHTML=vehOpts(t.value,'').map(([x,l])=>`<option value="${esc(x)}">${esc(l)}</option>`).join('')});
   f.querySelectorAll('select[data-person]').forEach(sl=>{const cur=sl.value;sl.innerHTML=personOpts(t.value,'',sl.name==='lead'?'Crew Lead':'').map(([x,l])=>`<option value="${esc(x)}">${esc(l)}</option>`).join('');sl.value='';if(cur&&[...sl.options].some(o=>o.value===cur))sl.value=cur})});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed],[data-edit],[data-attnopen]');if(!t)return;const d=t.dataset;
+  if(d.pcfclear){U.pcf={};U.pf='all';U.skill='all';render();return}
   if(d.shoff){U.showOff=!U.showOff;render();return}
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
@@ -719,7 +748,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   else if(d.tg){const r=find(d.c,d.i);if(r)put(d.c,{...r,[d.f]:!r[d.f]},'edit',(r.name||r.unit||'')+' '+d.f)}
   else if(d.ed){inlineEdit(t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ed)inlineEdit(e.target)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='swsel'){U.sw=t.value;if(!U.sd)U.sd=todayDay();render();return}if(t.id==='cl'){U.client=t.value;render();return}if(t.id==='eqc'){U.cat=t.value;render();return}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.pcf||t.tagName!=='INPUT')return;clearTimeout(window.__pcft);window.__pcft=setTimeout(()=>{U.pcf={...(U.pcf||{}),[t.dataset.pcf]:t.value};const id=t.id,pos=t.selectionStart;render();const n=$('#'+id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch{}}},250)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pcf&&t.tagName==='SELECT'){U.pcf={...(U.pcf||{}),[t.dataset.pcf]:t.value};render();return}if(t.id==='swsel'){U.sw=t.value;if(!U.sd)U.sd=todayDay();render();return}if(t.id==='cl'){U.client=t.value;render();return}if(t.id==='eqc'){U.cat=t.value;render();return}
   if(t.dataset&&t.dataset.ch&&t.value==='__new'){const v=addClient();const r=find(t.dataset.c,t.dataset.i);if(r&&v)put(t.dataset.c,{...r,[t.dataset.f]:v},'edit','client');else render();return}
   if(t.dataset&&t.dataset.ch){const r=find(t.dataset.c,t.dataset.i);if(r)put(t.dataset.c,{...r,[t.dataset.f]:t.value},'edit',(r.name||r.unit||'')+' '+t.dataset.f)}});
 function inlineEdit(el){const {c,i,f,t}=el.dataset;const r=find(c,i);if(!r)return;if(ME.role==='viewer'){toast('This login is read-only');return}if(r.office&&!allowed(r.office)){toast('Your login cannot change '+OFFN(r.office));return}
