@@ -36,7 +36,7 @@ td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr
 .tw td{white-space:nowrap}.tw td .ed{white-space:normal;max-width:300px}.tw input[type=date]{width:126px}.tw td select{max-width:150px}
 .tw{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .tag{font:500 10px var(--mono);color:var(--acc);border:1px solid var(--accs);background:var(--accs);border-radius:4px;padding:1px 6px;white-space:nowrap}
-.dpk{display:flex;gap:2px}.dbtn{all:unset;box-sizing:border-box;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border-radius:5px;border:1px solid var(--line);color:var(--mut);cursor:pointer}.dbtn:hover{border-color:var(--acc)}.dbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.dpk{display:flex;gap:2px}.dbtn{all:unset;box-sizing:border-box;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border-radius:5px;border:1px solid var(--line);color:var(--mut);cursor:pointer}.dbtn:hover{border-color:var(--acc)}.schedpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.dbtn.tdy{border-style:dashed;border-color:var(--acc)}.dbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .c-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
 .c-warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 12%,transparent)}
@@ -177,7 +177,7 @@ const OFFN=id=>(S.offices.find(o=>o.id===id)||{tag:id}).tag;
 const isAdmin=()=>ME&&ME.role==='admin';
 /* ---------- remembered view (office, tab, filters) per person on this device ---------- */
 const VIEWKEYS=['office','tab','vf','pf','gf','cat','inv','client','cview','cf','skill'];
-const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',sd:'',sdv:'',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
+const resetView=()=>Object.assign(U,{office:'all',tab:cfgGet().deftab||'sched',vf:'all',pf:'all',gf:'all',cat:'all',inv:'all',client:'all',cview:'auto',sd:'',sw:'',cf:'all',skill:'all',page:'tracker',stab:'ctl',fcoll:'vehicles',tm:'fleet_ready',tr:90,tby:'all',ttbl:false,q:'',attnAll:false,sort:{}});
 function saveView(){if(!ME)return;const o={};VIEWKEYS.forEach(k=>o[k]=U[k]);o.sort=U.sort||{};ls.set('view:'+ME.id,JSON.stringify(o))}
 function loadView(){try{const v=JSON.parse(ls.get('view:'+ME.id)||'null');if(v){VIEWKEYS.forEach(k=>{if(typeof v[k]==='string')U[k]=v[k]});if(v.sort&&typeof v.sort==='object')U.sort=v.sort;if(!['sched','veh','gsf','inv','pers'].includes(U.tab))U.tab='sched';if(!['auto','table','cards'].includes(U.cview))U.cview='auto'}}catch{}}
 
@@ -416,6 +416,11 @@ const editBtn=(c,id)=>`<button class="ico" data-edit="1" data-c="${c}" data-i="$
 const SKILLS=['Driver','Non-Driver','GSF Trained','One Man GSF','DOT','Crew Lead','Crew Lead in Training','OOS','Traveling','POV','Field Supervisor','OM'],INVTYPES=['Paint','Glass Beads','RPM','Other'],SUPROLES=['OM','OA','FS','DOT Manager'];
 const SKCOL={Driver:'c-info','GSF Trained':'c-acc','One Man GSF':'c-acc',DOT:'c-good','Crew Lead':'c-warn','Crew Lead in Training':'c-warn',OOS:'c-bad',Traveling:'c-info','Field Supervisor':'c-good',OM:'c-acc'};
 const todayDay=()=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseD=i=>{const [y,m,d]=i.split('-').map(Number);return new Date(y,m-1,d)};
+const monOf=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const fmtD=d=>`${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`;
+const DLET={Mon:'M',Tue:'T',Wed:'W',Thu:'R',Fri:'F',Sat:'S',Sun:'S'};
 const tomDay=()=>{const L=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];return L[(L.indexOf(todayDay())+1)%7]};
 const schedDay=()=>U.sd||todayDay();
 const offToday=n=>{const p=typeof n==='object'?n:person(n);return !!(p&&p.days&&p.days.length&&!p.days.includes(schedDay()))};
@@ -567,7 +572,12 @@ function vSched(st){
   return `<div class="grid3"><div class="box"><h4>OM / OA / FIELD SUPERVISORS ${plus('supers')}</h4><div class="lst">${sup.map(s=>li('supers',s,esc(s.name)+` <span class="mut">(${esc(s.role)})</span>`,'',`<span class="mono chip">${esc(s.vehicle)}</span><span class="chip ${s.gsf?'c-acc':''}">GSF: ${s.gsf?'Yes':'No'}</span>`)).join('')}</div></div>
    <div class="box"><h4>NEW EMPLOYEES (${hires.length}) ${plus('hires')}</h4><div class="lst">${hires.map(hr).join('')}</div></div>
    <div class="box"><h4>UNASSIGNED FLAGGERS (${fl.length}) ${plus('flaggers')}</h4><div class="lst" style="max-height:130px">${fl.map(f=>li('flaggers',f,esc(f.name)+noteTag(f.name))).join('')}</div><h4 style="border-top:1px solid var(--line)">OOS EMPLOYEES (${oo.length})</h4><div class="lst" style="max-height:110px">${oo.map(p=>li('people',p,esc(p.name)+noteTag(p.name))).join('')}</div></div></div>
-   <div class="mut" style="font-size:12px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Scheduling for <select id="sdsel" aria-label="Day being scheduled">${[['','Today ('+todayDay()+')'],['__tom','Tomorrow ('+tomDay()+')'],...DAYS.map(d=>[d,d])].map(([v,l])=>`<option value="${v}"${(U.sdv||'')===v?' selected':''}>${l}</option>`).join('')}</select>${hid||U.showOff?`<span>${U.showOff?'Showing everyone, including people not available on '+schedDay()+'.':hid+' '+(hid===1?'person is':'people are')+' hidden from these lists (not available on '+schedDay()+').'}</span> <button type="button" class="chip sk" data-shoff="1">${U.showOff?'Hide them':'Show them'}</button>`:''}</div>
+   ${(()=>{const cur=isoD(monOf()),wk=U.sw||cur,m0=parseD(wk),sd=schedDay(),di=DAYS.indexOf(sd),dd=new Date(m0.getFullYear(),m0.getMonth(),m0.getDate()+di);
+     const weeks=[];for(let k=-2;k<=14;k++){const m=monOf(new Date(monOf().getFullYear(),monOf().getMonth(),monOf().getDate()+7*k));weeks.push(m)}
+     return `<div class="schedpick"><span class="mut" style="font-size:12px">Scheduling for</span><select id="swsel" aria-label="Week">${weeks.map(m=>{const e=new Date(m.getFullYear(),m.getMonth(),m.getDate()+6);return `<option value="${isoD(m)}"${isoD(m)===wk?' selected':''}>${fmtD(m)} - ${fmtD(e)}</option>`}).join('')}</select>
+     <span class="dpk">${DAYS.map(d=>`<button type="button" class="dbtn${d===sd?' on':''}${d===todayDay()&&wk===cur?' tdy':''}" data-sday="${d}" title="${d}" aria-pressed="${d===sd}">${DLET[d]}</button>`).join('')}</span>
+     <b style="font-size:13px">${sd} ${dd.getMonth()+1}/${dd.getDate()}</b>${(U.sd&&(U.sd!==todayDay()||wk!==cur))?'<button type="button" class="chip sk" data-sdtoday="1">Back to today</button>':''}
+     ${hid||U.showOff?`<span class="mut" style="font-size:12px">${U.showOff?'Showing everyone, including people not available on '+sd+'.':hid+' '+(hid===1?'person is':'people are')+' hidden (not available on '+sd+').'}</span> <button type="button" class="chip sk" data-shoff="1">${U.showOff?'Hide them':'Show them'}</button>`:''}</div>`})()}
    <div class="legend">${leg.map(([l,c])=>`<button type="button" class="chip sk ${c}${U.skill===l?' sel':''}" data-skill="${esc(l)}" title="${U.skill===l?'Click to clear filter':'Show only crews and people with this tag'}">${esc(l)}</button>`).join('')}${skf?'<button type="button" class="chip sk" data-skill="all">\u2715 Clear filter</button>':''}</div>
    <div class="bar"><select id="cl" aria-label="Preferred client"><option value="all">All Preferred Clients</option>${clients.map(c=>`<option${c===U.client?' selected':''}>${esc(c)}</option>`).join('')}</select>${[['all','All'],['open','Open'],['filled','Filled']].map(([k,l])=>`<button class="pill ${U.cf===k?'on':''}" data-cf="${k}">${l}</button>`).join('')}<span class="sp"></span><span class="pill sv"><button data-cv="table" ${cardMode()?'':'style="font-weight:800;color:var(--acc)"'}>Table</button><button data-cv="cards" ${cardMode()?'style="font-weight:800;color:var(--acc)"':''}>Cards</button></span>${plus('crews','Add Crew').replace('btn sm','btn pri')}</div>
    ${cardMode()?crewCards(crews):`<div class="tw"><table><thead><tr><th>Office</th><th>Crew #</th><th>Crew Lead</th><th>Flagger</th><th>Preferred Client</th><th>Backup Flagger</th><th>Vehicle</th><th>GSF</th><th>GSF Unit #'s</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
@@ -670,6 +680,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches(
   f.querySelectorAll('select[data-person]').forEach(sl=>{const cur=sl.value;sl.innerHTML=personOpts(t.value,'',sl.name==='lead'?'Crew Lead':'').map(([x,l])=>`<option value="${esc(x)}">${esc(l)}</option>`).join('');sl.value='';if(cur&&[...sl.options].some(o=>o.value===cur))sl.value=cur})});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed],[data-edit]');if(!t)return;const d=t.dataset;
   if(d.shoff){U.showOff=!U.showOff;render();return}
+  if(d.sday){U.sd=d.sday;render();return}
+  if(d.sdtoday){U.sd='';U.sw='';render();return}
   if(d.skadd){skPop(d.skadd,t);return}
   if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
   if(d.skill){U.skill=(d.skill===U.skill||d.skill==='all')?'all':d.skill;render()}else if(d.off){U.office=d.off;const oo=S.offices.find(x=>x.id===d.off);if(oo&&oo.deftab&&tabOn(oo,oo.deftab))U.tab=oo.deftab;render()}else if(d.addoff){openEdit('offices')}else if(d.tab){U.tab=d.tab;render()}else if(d.goalert){U.tab='veh';U.vf='alert';render()}
@@ -680,7 +692,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   else if(d.tg){const r=find(d.c,d.i);if(r)put(d.c,{...r,[d.f]:!r[d.f]},'edit',(r.name||r.unit||'')+' '+d.f)}
   else if(d.ed){inlineEdit(t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ed)inlineEdit(e.target)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='sdsel'){const L=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];U.sdv=t.value;U.sd=t.value==='__tom'?tomDay():t.value;render();return}if(t.id==='cl'){U.client=t.value;render();return}if(t.id==='eqc'){U.cat=t.value;render();return}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='swsel'){U.sw=t.value;if(!U.sd)U.sd=todayDay();render();return}if(t.id==='cl'){U.client=t.value;render();return}if(t.id==='eqc'){U.cat=t.value;render();return}
   if(t.dataset&&t.dataset.ch&&t.value==='__new'){const v=addClient();const r=find(t.dataset.c,t.dataset.i);if(r&&v)put(t.dataset.c,{...r,[t.dataset.f]:v},'edit','client');else render();return}
   if(t.dataset&&t.dataset.ch){const r=find(t.dataset.c,t.dataset.i);if(r)put(t.dataset.c,{...r,[t.dataset.f]:t.value},'edit',(r.name||r.unit||'')+' '+t.dataset.f)}});
 function inlineEdit(el){const {c,i,f,t}=el.dataset;const r=find(c,i);if(!r)return;if(ME.role==='viewer'){toast('This login is read-only');return}if(r.office&&!allowed(r.office)){toast('Your login cannot change '+OFFN(r.office));return}
