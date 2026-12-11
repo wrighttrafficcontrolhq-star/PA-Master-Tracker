@@ -584,7 +584,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.9',APP_D='Dec 11, 2026';
+const APP_V='1.10',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -596,7 +596,7 @@ function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(
    <div class="mut" style="font-size:11px"><b style="color:var(--text)">${n} Offices Combined</b> · Select an office below to filter or edit ${isAdmin()?`<button class="ico" id="et" title="Edit tracker title" aria-label="Edit tracker title">${ic('pencil')}</button>`:''}</div></div><span class="sp"></span>
    <div class="srch">${ic('search')}<input id="qs" type="search" autocomplete="off" placeholder="Search crews, trucks, FRM#, staff..." value="${esc(qv)}"><button type="button" class="ico" id="bref" title="Refresh data (no page reload)" aria-label="Refresh data">${ic('refresh')}</button><div class="sres" id="sres" hidden></div></div><div class="hb"><button class="btn pri" id="binst" ${deferredInstall?'':'hidden'}>${ic('dl')} <span class="bl">Install app</span></button><button class="btn" id="bsum" title="Executive summary">${ic('chart')} <span class="bl">Summary</span></button><button class="btn" id="bcal" title="Availability calendar">${ic('cal')} <span class="bl">Calendar</span></button><button class="btn" id="brep" title="Reports">${ic('print')} <span class="bl">Reports</span></button>
    <div class="mnu"><button class="btn" id="bmenu" aria-haspopup="true" aria-expanded="false" title="More">${ic('menu')} <span class="bl">Menu</span></button><div class="mnul" id="mnul" role="menu" hidden>
-   <button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bbon">${ic('cal')}Bonus Milestones</button><button role="menuitem" id="bact" ${isAdmin()?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${isAdmin()?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${isAdmin()?'':'hidden'}>${ic('gear')}Settings</button>
+   <button role="menuitem" id="bimp" ${isAdmin()?'':'hidden'}>${ic('clip')}Import from Roads</button><button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bbon">${ic('cal')}Bonus Milestones</button><button role="menuitem" id="bact" ${isAdmin()?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${isAdmin()?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${isAdmin()?'':'hidden'}>${ic('gear')}Settings</button>
    <hr><button role="menuitem" id="bcsv">${ic('dl')}Export this tab (CSV)</button><button role="menuitem" id="bpw">${ic('lock')}Change password</button><button role="menuitem" id="bth">${ic('sun')}Switch light / dark</button>
    <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ROLE[ME?ME.role:'']||''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button><div class="mut" style="font-size:10.5px;padding:6px 12px;text-align:center">Version ${APP_V} \u00b7 ${APP_D}</div></div></div></div></div>`;
   $('#qs').oninput=e=>{U.q=e.target.value;render();showResults()};$('#qs').onfocus=showResults;
@@ -604,7 +604,7 @@ function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(
   const mnu=$('#mnul'),mb=$('#bmenu');const shut=()=>{mnu.hidden=true;mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mnu.hidden;mnu.hidden=!o;mb.setAttribute('aria-expanded',String(o))};mnu.onclick=e=>{if(e.target.closest('button'))shut()};if(!window._mnuWired){window._mnuWired=1;document.addEventListener('click',e=>{const m=$('#mnul');if(m&&!m.hidden&&!e.target.closest('.mnu')){m.hidden=true;$('#bmenu').setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{const m=$('#mnul');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;$('#bmenu').focus()}})}
   $('#brep').onclick=()=>openReport();$('#bref').onclick=refreshData;$('#bcal').onclick=()=>{U.page=U.page==='cal'?'tracker':'cal';render();window.scrollTo(0,0)};$('#bsum').onclick=()=>{U.page=U.page==='summary'?'tracker':'summary';render();window.scrollTo(0,0)};
   $('#binst').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch{}deferredInstall=null;$('#binst').hidden=true};$('#block').onclick=lock;$('#bpw').onclick=()=>renderNewPassword(false,true);$('#bth').onclick=toggleTheme;$('#bcsv').onclick=exportCSV;
-  if($('#bdls'))$('#bdls').onclick=()=>{U.page=U.page==='dls'?'tracker':'dls';render();window.scrollTo(0,0)};if($('#bact'))$('#bact').onclick=openActivity;$('#bbon').onclick=openBonus;if($('#bpin'))$('#bpin').onclick=openPins;if($('#bset'))$('#bset').onclick=()=>{U.page=U.page==='settings'?'tracker':'settings';render();window.scrollTo(0,0)};
+  if($('#bdls'))$('#bdls').onclick=()=>{U.page=U.page==='dls'?'tracker':'dls';render();window.scrollTo(0,0)};if($('#bact'))$('#bact').onclick=openActivity;$('#bbon').onclick=openBonus;$('#bimp').onclick=roadsImport;if($('#bpin'))$('#bpin').onclick=openPins;if($('#bset'))$('#bset').onclick=()=>{U.page=U.page==='settings'?'tracker':'settings';render();window.scrollTo(0,0)};
   if($('#et'))$('#et').onclick=()=>modal(`<h2>Tracker title</h2><div class="f"><label>Title</label><input id="t1" value="${esc(SET.title)}"></div><div class="f"><label>Company chip</label><input id="t2" value="${esc(SET.company)}"></div><div class="ft"><button class="btn" data-close>Cancel</button><button class="btn pri" id="ts">Save</button></div>`,'',()=>{$('#ts').onclick=()=>{setSetting({title:$('#t1').value||'PA Master Tracker',company:$('#t2').value});closeModal()}})}
 function toggleTheme(){const r=document.documentElement;const dark=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=dark?'light':'dark';ls.set('theme',r.dataset.theme)}
 function stats(){const ov=S.offices.filter(o=>allowed(o.id)&&(U.office==='all'||o.id===U.office)).map(o=>o.id);const inT=t=>r=>ov.includes(r.office)&&tabOn(r.office,t);
@@ -1018,10 +1018,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 /* ---------- ADP time-off import (file) ---------- */
 const csvParse=t=>{const rows=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=c}
   r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows};
+async function miniXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Not an Excel file');
+  const n=dv.getUint16(e+10,true);let q=dv.getUint32(e+16,true);const files={},dec=new TextDecoder();
+  for(let i=0;i<n;i++){if(dv.getUint32(q,true)!==0x02014b50)break;const m=dv.getUint16(q+10,true),cs=dv.getUint32(q+20,true),nl=dv.getUint16(q+28,true),el=dv.getUint16(q+30,true),cl=dv.getUint16(q+32,true),lo=dv.getUint32(q+42,true),name=dec.decode(u.subarray(q+46,q+46+nl));q+=46+nl+el+cl;
+    files[name]=async()=>{const ln=dv.getUint16(lo+26,true),le=dv.getUint16(lo+28,true),d=u.subarray(lo+30+ln+le,lo+30+ln+le+cs);if(m===0)return dec.decode(d);
+      const ab=await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return dec.decode(ab)}}
+  const xml=async nme=>{if(!files[nme])return null;return new DOMParser().parseFromString(await files[nme](),'application/xml')};
+  const all=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');const sh=all(wb,'sheet')[0];if(!sh)throw new Error('No sheets found');
+  const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+  const rel=all(rels,'Relationship').find(r=>r.getAttribute('Id')===rid);let path=rel?rel.getAttribute('Target'):'worksheets/sheet1.xml';path=path.replace(/^\//,'');if(!path.startsWith('xl/'))path='xl/'+path;
+  const ss=[];const sx=await xml('xl/sharedStrings.xml');if(sx)all(sx,'si').forEach(si=>ss.push(all(si,'t').map(t=>t.textContent).join('')));
+  const ws=await xml(path),out=[];const col=r=>{const L=/^[A-Z]+/.exec(r)[0];let c=0;for(const ch of L)c=c*26+ch.charCodeAt(0)-64;return c-1};
+  all(ws,'row').forEach(row=>{const a=[];all(row,'c').forEach(c=>{const t=c.getAttribute('t'),v=all(c,'v')[0],is=all(c,'is')[0];let x='';if(t==='s'&&v)x=ss[+v.textContent]||'';else if(t==='inlineStr'&&is)x=all(is,'t').map(z=>z.textContent).join('');else if(v)x=v.textContent;a[col(c.getAttribute('r'))]=x});for(let i=0;i<a.length;i++)if(a[i]===undefined)a[i]='';if(a.some(x=>String(x).trim()))out.push(a)});return out}
 async function readTable(file){if(/\.csv$/i.test(file.name))return csvParse(await file.text());
-  if(!window.ExcelJS)await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
-  const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.worksheets[0],out=[];
-  ws.eachRow({includeEmpty:false},row=>{const a=[];row.eachCell({includeEmpty:true},(c,i)=>{let v=c.value;if(v&&typeof v==='object'&&!(v instanceof Date))v=v.text||v.result||'';a[i-1]=v instanceof Date?v:(v==null?'':String(v))});out.push(a)});return out}
+  const buf=await file.arrayBuffer();
+  try{if(!window.ExcelJS)await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const ws=wb.worksheets[0],out=[];
+    ws.eachRow({includeEmpty:false},row=>{const a=[];row.eachCell({includeEmpty:true},(c,i)=>{let v=c.value;if(v&&typeof v==='object'&&!(v instanceof Date))v=v.text||v.result||'';a[i-1]=v instanceof Date?v:(v==null?'':String(v))});out.push(a)});return out}
+  catch(err){return await miniXlsx(buf)}}
 const adpDate=v=>{if(v instanceof Date&&!isNaN(v))return isoD(new Date(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate()));const t=String(v||'').trim();let m;
   if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
   if(m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(t)){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}return ''};
@@ -1058,6 +1073,61 @@ function adpImport(){if(!canTimeOff()){toast('Only an OM or admin can import tim
       body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${sel('name','Employee name')}${sel('first','…or First name')}${sel('last','…and Last name')}${sel('start','Start date')}${sel('end','End date')}${sel('type','Type / reason')}${sel('status','Status')}</div>
         <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="adpok" checked> Only approved requests</label><div id="adpprev"></div>`;
       $$('[data-m],#adpok',o).forEach(x=>x.onchange=draw);draw()}})}
+/* ---------- Import from Roads (equipment + employees) ---------- */
+const rnorm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const rhead=h=>String(h||'').toLowerCase().replace(/[^a-z]/g,'');
+function lsOffice(n){n=String(n||'').toLowerCase().trim();if(!n)return null;return S.offices.find(o=>o.ls&&String(o.name||'').toLowerCase().includes(n))||null}
+const flipName=n=>{n=String(n||'').trim();const m=/^([^,]+),\s*(.+)$/.exec(n);return m?m[2].trim()+' '+m[1].trim():n};
+const OFFICEGRP=['Administrator','Project Manager','Operations Manager','Project Estimator','Office Assistant','Billing','Payroll','Dispatch+ Coordinator','Quality Control Technician'];
+const GRPMAP={'Standard Driver':'Driver','Foreman':'Crew Lead','Field Supervisor':'Field Supervisor'};
+function roadsEquip(tbl,hi){const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':r[i]).trim()};const out=[];
+  tbl.slice(hi+1).filter(r=>r.some(x=>String(x||'').trim())).forEach(r=>{const desc=g(r,'description'),num=g(r,'number'),type=g(r,'type'),disp=g(r,'dispatching'),as=g(r,'assignedto'),tag=g(r,'equipmenttag'),lt=g(r,'longtermstatus');
+    const unit=num||desc;if(!unit)return;const o=lsOffice(disp);const driver=as&&!/^user,\s*test$/i.test(as)?flipName(as):'';
+    const oos=/out of service|disabled/i.test(lt);const isEq=/trail|sweeper/i.test(type);
+    const notes=[desc&&rnorm(desc)!==rnorm(unit)?desc:'',tag,driver?'Assigned to '+driver:'',oos?lt:''].filter(Boolean).join(' · ');
+    const status=oos?'OOS':driver?'Assigned':'Unassigned';
+    const cat=/trail/i.test(type)?'Trailer':'Sweeper';
+    const rec=isEq?{id:'e-'+uid(),office:o&&o.id,cat,unit,status:oos?'OOS':driver?'Assigned':'Operable',details:notes}:{id:'v-'+uid(),office:o&&o.id,unit,insp:'',roads:true,verizon:false,plate:'',ins:'',reg:'',status,spare:false,notes};
+    const coll=isEq?'equipment':'vehicles';
+    const dup=o&&S[coll].some(x=>x.office===o.id&&rnorm(x.unit)===rnorm(unit));
+    out.push({coll,rec,label:unit,kind:isEq?cat:'Vehicle',sub:notes,state:!o?'nooffice':dup?'exists':'new',disp})});return out}
+function roadsEmp(tbl,hi,opt){const H=tbl[hi].map(rhead),ix=k=>H.indexOf(k);const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]==null?'':(r[i] instanceof Date?isoD(r[i]):r[i])).trim()};const out=[];
+  tbl.slice(hi+1).filter(r=>r.some(x=>String(x||'').trim())).forEach(r=>{const fn=g(r,'firstname'),ln=g(r,'lastname');if(!fn&&!ln)return;const name=(fn+' '+ln).trim(),groups=g(r,'groups').split(',').map(x=>x.trim()).filter(Boolean);
+    if(opt.skipOffice&&groups.length&&groups.every(x=>OFFICEGRP.includes(x))){out.push({state:'skipped',label:name,kind:'Office staff',sub:groups.join(', '),disp:g(r,'dispatching')});return}
+    const o=lsOffice(g(r,'dispatching')),skills=[...new Set(groups.map(x=>(opt.map[x]!==undefined?opt.map[x]:(GRPMAP[x]||x))).map(x=>String(x).trim()).filter(Boolean))];
+    const lt=g(r,'longtermstatus'),created=g(r,'createdon').slice(0,10);
+    const rec={id:'p-'+uid(),office:o&&o.id,name,skills,start:opt.useCreated&&/^\d{4}-\d{2}-\d{2}$/.test(created)?created:'',certs:[],days:[],cp:false,phone:g(r,'mobilephone'),imei:'',serial:'',fuel:'',fob:'',note:lt||''};
+    const dup=o&&S.people.some(x=>x.office===o.id&&rnorm(x.name)===rnorm(name));
+    out.push({coll:'people',rec,label:name,kind:'Employee',sub:skills.join(', ')+(lt?' · '+lt:''),state:!o?'nooffice':dup?'exists':'new',disp:g(r,'dispatching')})});return out}
+function roadsImport(){if(!isAdmin()){toast('Only an admin can import');return}
+  modal(`<div style="display:flex;justify-content:space-between"><h2>Import from Roads</h2><button class="ico" data-close aria-label="Close">✕</button></div><p class="mut" style="margin:0 0 8px;font-size:12px">Export an <b>Equipment Search</b> or <b>Employee Search</b> from Roads (Excel or CSV) and choose it here. The app sees which one it is. Nothing is added until you review it and click Import. Items that already exist in the same office are skipped.</p><input type="file" id="rif" accept=".csv,.xlsx"><div id="rib" style="margin-top:10px"></div>`,'wx',o=>{
+    $('#rif',o).onchange=async e=>{const f=e.target.files[0];if(!f)return;const body=$('#rib',o);body.textContent='Reading…';let tbl;
+      try{tbl=await readTable(f)}catch(err){body.textContent='Could not read that file: '+(err.message||err);return}
+      let hi=tbl.findIndex(r=>{const h=r.map(rhead);return(h.includes('lastname')&&h.includes('firstname'))||(h.includes('number')&&h.includes('dispatching'))});
+      if(hi<0){body.textContent='This does not look like a Roads Equipment or Employee export (no Number/Dispatching or FirstName/LastName columns).';return}
+      const h=tbl[hi].map(rhead),isEmp=h.includes('lastname');let opt={skipOffice:true,useCreated:false,map:{}};
+      const allGroups=isEmp?[...new Set(tbl.slice(hi+1).flatMap(r=>String(r[h.indexOf('groups')]||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort():[];
+      const draw=()=>{if(isEmp){opt.skipOffice=$('#ris',o)?$('#ris',o).checked:true;opt.useCreated=$('#ric',o)?$('#ric',o).checked:false;$$('[data-grp]',o).forEach(i=>opt.map[i.dataset.grp]=i.value)}
+        const R=isEmp?roadsEmp(tbl,hi,opt):roadsEquip(tbl,hi);const by=k=>R.filter(x=>x.state===k);const N=by('new');
+        const offs=[...new Set(R.filter(x=>x.state==='nooffice').map(x=>x.disp||'(blank)'))];
+        const noTab=isEmp?[]:[...new Set(N.map(x=>x.rec.office))].filter(id=>{const of=S.offices.find(q=>q.id===id);return of&&!tabOn(of,'veh')&&N.some(x=>x.rec.office===id&&x.coll==='vehicles')});
+        const prev=$('#rip',o);const keep=prev?prev.scrollTop:0;
+        $('#rid',o).innerHTML=`${isEmp?`<div style="display:grid;gap:6px;margin-bottom:8px"><label style="font-size:13px"><input type="checkbox" id="ris" ${opt.skipOffice?'checked':''}> Skip office staff (Administrator, Project Manager, Billing, etc.)</label><label style="font-size:13px"><input type="checkbox" id="ric" ${opt.useCreated?'checked':''}> Use the Roads “CreatedOn” date as the start date <span class="mut">(52 people were bulk-created on 1/31/2025, so it is off by default)</span></label>
+          <details><summary class="mut" style="cursor:pointer;font-size:12px">Roads groups → skills in this app (${allGroups.length}). Clear a box to skip that group.</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin-top:6px">${allGroups.map(x=>`<label style="font-size:12px;display:flex;flex-direction:column;gap:2px">${esc(x)}<input data-grp="${esc(x)}" value="${esc(opt.map[x]!==undefined?opt.map[x]:(GRPMAP[x]||x))}"></label>`).join('')}</div></details></div>`:''}
+        <p style="margin:8px 0"><b>${N.length}</b> new ${isEmp?'employees':'items'} ready${by('exists').length?`, ${by('exists').length} already in the tracker (skipped)`:''}${by('skipped').length?`, ${by('skipped').length} office staff skipped`:''}${by('nooffice').length?`, <span style="color:var(--bad)">${by('nooffice').length} with no matching Line Striping office (${esc(offs.join(', '))}) skipped</span>`:''}.</p>
+        ${noTab.length?`<p class="mut" style="font-size:12px;color:var(--warn)">${noTab.map(id=>esc(OFFN(id))).join(', ')} has the Vehicles section turned off. Turn it on in Settings, Offices to see these.</p>`:''}
+        <div class="tw" id="rip" style="max-height:300px;overflow:auto"><table><thead><tr><th>Office</th><th>${isEmp?'Employee':'Unit'}</th><th>Type</th><th>${isEmp?'Skills':'Notes'}</th></tr></thead><tbody>${N.slice(0,300).map(x=>`<tr><td>${tagOf(x.rec.office)}</td><td><b>${esc(x.label)}</b></td><td>${esc(x.kind)}</td><td>${esc(x.sub)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut" style="text-align:center;padding:12px">Nothing new to add.</td></tr>'}</tbody></table></div>
+        <div style="margin-top:8px"><button class="btn pri" id="rigo" ${N.length?'':'disabled'}>Import ${N.length} ${isEmp?'employees':'items'}</button></div>`;
+        const np=$('#rip',o);if(np)np.scrollTop=keep;$$('#ris,#ric,[data-grp]',o).forEach(x=>x.onchange=draw);
+        $('#rigo',o).onclick=async()=>{const b=$('#rigo',o);b.disabled=true;b.textContent='Importing…';
+          try{const c0=cfgGet();if(isEmp){const have=new Set(c0.lists.skills.map(x=>x.toLowerCase()));const add=[...new Set(N.flatMap(x=>x.rec.skills))].filter(x=>!have.has(x.toLowerCase()));if(add.length)saveCfgQuiet({lists:{...c0.lists,skills:[...c0.lists.skills,...add]}})}
+            else{const need=['Trailer','Sweeper'].filter(x=>N.some(y=>y.rec.cat===x)&&!c0.lists.eqcats.includes(x));if(need.length)saveCfgQuiet({lists:{...c0.lists,eqcats:[...c0.lists.eqcats,...need]}})}
+            const by2={};N.forEach(x=>(by2[x.coll]=by2[x.coll]||[]).push(x.rec));
+            for(const c in by2){by2[c].forEach(r=>localPut(c,r));for(let i=0;i<by2[c].length;i+=100){const {error}=await sb.from('records').upsert(by2[c].slice(i,i+100).map(r=>rowOf(c,r)));if(error)throw error}
+              logChange(c,'add','Imported '+by2[c].length+' from Roads',by2[c][0].id)}
+            closeModal();render();toast('Imported '+N.length+' '+(isEmp?'employees':'items'))}
+          catch(err){toast('Import failed: '+(err.message||err));await loadAll();applyCfg();render();b.disabled=false;b.textContent='Try again'}}};
+      body.innerHTML=`<p class="mut" style="font-size:12px;margin:0">${isEmp?'Employee export':'Equipment export'} · ${tbl.length-hi-1} rows</p><div id="rid"></div>`;draw()}})}
 /* ---------- DLS Fixer page ---------- */
 const DL={files:{},kml:{},results:[],log:[],filter:'all',running:false,tmode:'',sets:{},rev:null,revNone:[]};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s)});
