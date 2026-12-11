@@ -894,7 +894,7 @@ function renderCal(){const app=$('#app'),C=calData(),first=(C.cells[0].dt.getDay
     return `<button type="button" class="calc${cls}${wk}" data-calday="${c.iso}"><span class="cd">${c.d}</span>${n?`<span class="cc">${n}</span>`:''}<span class="cnames">${c.list.slice(0,4).map(x=>`<span class="cn ${x.top.k}" title="${esc(x.p.name+' — '+x.top.t)}">${esc(shortName(x.p.name))}</span>`).join('')}${n>4?`<span class="cn more">+${n-4} more</span>`:''}</span></button>`};
   app.innerHTML=`<div class="sumh"><h2>Availability calendar</h2><span class="mut" style="font-size:12px">Who is off or not available, by day.</span><span class="sp"></span><button class="btn" data-sumback="1">← Back to tracker</button></div>
   <div class="bar" style="margin-bottom:10px"><div class="pills">${[['all','All offices'],...C.vis.map(o=>[o.id,o.tag||o.name])].map(([k,l])=>`<button class="pill ${C.oid===k?'on':''}" data-calo="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>
-  <div class="calnav"><button class="btn sm" data-calm="${isoD(pm).slice(0,7)}">‹</button><b style="min-width:150px;text-align:center;font-size:16px">${MONN[C.M-1]} ${C.Y}</b><button class="btn sm" data-calm="${isoD(nm2).slice(0,7)}">›</button><button class="btn sm" data-calm="">Today</button><span class="sp"></span>
+  <div class="calnav"><button class="btn sm" data-calm="${isoD(pm).slice(0,7)}">‹</button><b style="min-width:150px;text-align:center;font-size:16px">${MONN[C.M-1]} ${C.Y}</b><button class="btn sm" data-calm="${isoD(nm2).slice(0,7)}">›</button><button class="btn sm" data-calm="">Today</button><span class="sp"></span>${canTimeOff()?'<button class="btn sm" data-adpimp="1">Import from ADP…</button>':''}
     <span class="cn off">Time off</span><span class="cn loa">Leave (LOA)</span><span class="cn wk">Weekly day off</span></div>
   <div class="calg">${DAYS.map(d=>`<div class="calh">${d}</div>`).join('')}${lead}${C.cells.map(cellH).join('')}</div>
   <p class="mut" style="font-size:12px;margin-top:8px">Click a day to see everyone who is off and to add time off. Weekly days off come from each person's Available Days on the Personnel tab. People tagged OOS are not shown here.</p><div style="height:40px"></div>`}
@@ -909,9 +909,52 @@ function calDay(iso){window.__calIso=iso;const C=calData(),dt=parseD(iso),c=C.ce
     f.onsubmit=e=>{e.preventDefault();if(!canTimeOff()){toast('Only an OM or admin can change time off');return}const fd=new FormData(f),p=S.people.find(x=>x.id===fd.get('pid')),a=fd.get('from'),b=fd.get('to')||a;if(!p||!a)return;if(b<a){toast('The last day is before the first day');return}
       const ok=put('people',{...p,off:[...(p.off||[]),{from:a,to:b,note:(fd.get('note')||'').trim()}]},'edit','Time off '+a+(b!==a?' to '+b:'')+((fd.get('note')||'').trim()?' ('+fd.get('note').trim()+')':''));if(ok===false)return;calDay(iso)}})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='cal')return;const d=b.dataset;
-  if(d.calday!==undefined){calDay(d.calday)}else if(d.calo!==undefined){U.calo=d.calo;render()}else if(d.calm!==undefined){U.cal=d.calm;render()}
+  if(d.adpimp){adpImport()}else if(d.calday!==undefined){calDay(d.calday)}else if(d.calo!==undefined){U.calo=d.calo;render()}else if(d.calm!==undefined){U.cal=d.calm;render()}
   else if(d.caldel){if(!canTimeOff()){toast('Only an OM or admin can change time off');return}const [id,fr,to]=d.caldel.split('|'),p=S.people.find(x=>x.id===id);if(!p)return;const iso=($('#modal h2')||{}).dataset;put('people',{...p,off:(p.off||[]).filter(o=>!(o.from===fr&&(o.to||o.from)===to))},'edit','Time off removed '+fr);const m=$('#modal');if(m){closeModal();const t=window.__calIso;if(t)calDay(t)}}});
 
+/* ---------- ADP time-off import (file) ---------- */
+const csvParse=t=>{const rows=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=c}
+  r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows};
+async function readTable(file){if(/\.csv$/i.test(file.name))return csvParse(await file.text());
+  if(!window.ExcelJS)await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.worksheets[0],out=[];
+  ws.eachRow({includeEmpty:false},row=>{const a=[];row.eachCell({includeEmpty:true},(c,i)=>{let v=c.value;if(v&&typeof v==='object'&&!(v instanceof Date))v=v.text||v.result||'';a[i-1]=v instanceof Date?v:(v==null?'':String(v))});out.push(a)});return out}
+const adpDate=v=>{if(v instanceof Date&&!isNaN(v))return isoD(new Date(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate()));const t=String(v||'').trim();let m;
+  if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if(m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(t)){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}return ''};
+const normName=n=>{let t=String(n||'').replace(/\(.*?\)/g,'').replace(/[.,]/g,m=>m===','?',':'').trim().toLowerCase();if(t.includes(',')){const [l,f]=t.split(',');t=(f||'').trim()+' '+l.trim()}return t.replace(/[^a-z' -]/g,'').replace(/\s+/g,' ').trim()};
+const nameKeys=n=>{const t=normName(n).split(' ').filter(Boolean);if(!t.length)return[];return [t.join(' '),t.length>2?t[0]+' '+t[t.length-1]:''].filter(Boolean)};
+function adpGuess(hdr){const f=re=>hdr.findIndex(h=>re.test(String(h)));return {name:f(/(employee|associate|worker|person|name)/i),first:f(/^first/i),last:f(/^last/i),start:f(/(start|from|begin|first day|^date)/i),end:f(/(end|through|thru|to date|last day|^to$)/i),type:f(/(type|policy|pay code|reason|earning)/i),status:f(/status/i)}}
+function adpBuild(tbl,map,onlyApproved){const hi=tbl.__h,rows=tbl.slice(hi+1),byKey={};S.people.forEach(p=>nameKeys(p.name).forEach(k=>{(byKey[k]=byKey[k]||[]).push(p)}));
+  const ent=[],unm={};let skipped=0;rows.forEach(r=>{const nm=map.name>=0?r[map.name]:((map.first>=0?r[map.first]:'')+' '+(map.last>=0?r[map.last]:''));if(!String(nm||'').trim())return;
+    const st=map.status>=0?String(r[map.status]||''):'';if(onlyApproved&&map.status>=0&&!/approved/i.test(st)){skipped++;return}
+    const a=adpDate(r[map.start]);let b=map.end>=0?adpDate(r[map.end]):'';if(!a){skipped++;return}if(!b||b<a)b=a;
+    let hit=null;for(const k of nameKeys(nm)){if(byKey[k]&&byKey[k].length===1){hit=byKey[k][0];break}}
+    if(!hit){unm[String(nm).trim()]=(unm[String(nm).trim()]||0)+1;return}
+    ent.push({p:hit,from:a,to:b,note:(map.type>=0?String(r[map.type]||'').trim():'')||'Time off',src:'adp'})});
+  const per={};ent.forEach(e=>(per[e.p.id]=per[e.p.id]||[]).push(e));const out=[];
+  Object.values(per).forEach(list=>{list.sort((x,y)=>x.from.localeCompare(y.from));let cur=null;list.forEach(e=>{const nxt=cur&&cur.note===e.note&&e.from<=isoD(new Date(parseD(cur.to).getTime()+864e5+36e5));
+      if(nxt){if(e.to>cur.to)cur.to=e.to}else{if(cur)out.push(cur);cur={...e}}});if(cur)out.push(cur)});
+  return {entries:out,unmatched:unm,skipped}}
+function adpImport(){if(!canTimeOff()){toast('Only an OM or admin can import time off');return}
+  modal(`<h2>Import time off from ADP</h2><p class="mut" style="margin:0 0 8px;font-size:12px">In ADP Workforce Now, export your time-off report (Excel or CSV) and choose it here. You review everything before it is added. Only approved requests are imported by default.</p>
+   <input type="file" id="adpf" accept=".csv,.xlsx"><div id="adpbody" style="margin-top:10px"></div><div class="ft"><span class="sp"></span><button type="button" class="btn" data-close="1">Close</button></div>`,'wide',o=>{
+    $('#adpf',o).onchange=async e=>{const f=e.target.files[0];if(!f)return;const body=$('#adpbody',o);body.textContent='Reading…';let tbl;
+      try{tbl=await readTable(f)}catch(err){body.textContent='Could not read that file: '+(err.message||err);return}
+      let hi=tbl.findIndex(r=>r.filter(x=>String(x||'').trim()).length>=3&&adpGuess(r).start>=0);if(hi<0)hi=0;tbl.__h=hi;const hdr=tbl[hi].map(x=>String(x||''));
+      const g=adpGuess(hdr);const sel=(k,l)=>`<label style="display:flex;flex-direction:column;font-size:12px;gap:2px">${l}<select data-m="${k}"><option value="-1">— none —</option>${hdr.map((h,i)=>`<option value="${i}"${g[k]===i?' selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}</select></label>`;
+      const draw=()=>{const map={};$$('[data-m]',o).forEach(s2=>map[s2.dataset.m]=+s2.value);const only=$('#adpok',o)?$('#adpok',o).checked:true;const R=adpBuild(tbl,map,only);const exist=new Set();S.people.forEach(p=>(p.off||[]).forEach(x=>exist.add(p.id+'|'+x.from+'|'+(x.to||x.from))));
+        const fresh=R.entries.filter(e=>!exist.has(e.p.id+'|'+e.from+'|'+e.to));
+        $('#adpprev',o).innerHTML=`<p style="margin:8px 0"><b>${fresh.length}</b> new time-off entries for <b>${new Set(fresh.map(e=>e.p.id)).size}</b> people${R.entries.length-fresh.length?` (${R.entries.length-fresh.length} already in the calendar)`:''}${R.skipped?`, ${R.skipped} rows skipped (not approved or no date)`:''}.</p>
+         ${Object.keys(R.unmatched).length?`<p class="mut" style="font-size:12px;margin:4px 0">Not matched to anyone in the tracker (${Object.keys(R.unmatched).length}): ${Object.keys(R.unmatched).slice(0,12).map(esc).join(', ')}${Object.keys(R.unmatched).length>12?'…':''}</p>`:''}
+         <div class="tw" style="max-height:220px;overflow:auto"><table><thead><tr><th>Person</th><th>Office</th><th>From</th><th>Through</th><th>Type</th></tr></thead><tbody>${fresh.slice(0,150).map(e=>`<tr><td>${esc(e.p.name)}</td><td>${tagOf(e.p.office)}</td><td>${e.from}</td><td>${e.to}</td><td>${esc(e.note)}</td></tr>`).join('')}</tbody></table></div>
+         <div style="margin-top:8px"><button class="btn pri" id="adpgo" ${fresh.length?'':'disabled'}>Add ${fresh.length} entries</button></div>`;
+        const go=$('#adpgo',o);if(go)go.onclick=()=>{let n=0;const per={};fresh.forEach(e=>(per[e.p.id]=per[e.p.id]||[]).push(e));
+          for(const id in per){const p=S.people.find(x=>x.id===id);if(!p)continue;const ok=put('people',{...p,off:[...(p.off||[]),...per[id].map(e=>({from:e.from,to:e.to,note:e.note,src:'adp'}))]},'edit','ADP time off imported ('+per[id].length+')');if(ok===false)break;n+=per[id].length}
+          closeModal();toast('Added '+n+' time-off entries')}};
+      body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${sel('name','Employee name')}${sel('first','…or First name')}${sel('last','…and Last name')}${sel('start','Start date')}${sel('end','End date')}${sel('type','Type / reason')}${sel('status','Status')}</div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="adpok" checked> Only approved requests</label><div id="adpprev"></div>`;
+      $$('[data-m],#adpok',o).forEach(x=>x.onchange=draw);draw()}})}
 /* ---------- DLS Fixer page ---------- */
 const DL={files:{},kml:{},results:[],log:[],filter:'all',running:false,tmode:'',sets:{},rev:null,revNone:[]};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s)});
