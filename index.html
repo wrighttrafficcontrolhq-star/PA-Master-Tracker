@@ -573,7 +573,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.1',APP_D='Dec 11, 2026';
+const APP_V='1.2',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -599,7 +599,8 @@ function toggleTheme(){const r=document.documentElement;const dark=(r.dataset.th
 function stats(){const ov=S.offices.filter(o=>allowed(o.id)&&(U.office==='all'||o.id===U.office)).map(o=>o.id);const inT=t=>r=>ov.includes(r.office)&&tabOn(r.office,t);
   return{cr:S.crews.filter(inT('sched')),ve:S.vehicles.filter(inT('veh')),gs:S.gsf.filter(inT('gsf')),eq:S.equipment.filter(inT('gsf')),pe:S.people.filter(inT('pers')),inv:S.inventory.filter(inT('inv'))}}
 const filled=c=>nm(c.lead)&&nm(c.lead).toLowerCase()!=='unassigned';
-function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary'){renderSummary();return}if(U.page==='settings'){renderSettings();return}if(U.page==='dls'){renderDls();return}if(U.page==='cal'){renderCal();return}const y=window.scrollY;const vis=S.offices.filter(o=>allowed(o.id));
+const SCR={k:''};
+function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary'){renderSummary();return}if(U.page==='settings'){renderSettings();return}if(U.page==='dls'){renderDls();return}if(U.page==='cal'){renderCal();return}const y=window.scrollY,scKey=U.tab+'|'+(U.office||''),sc=SCR.k===scKey?$$('#pane .tw').map(e=>[e.scrollTop,e.scrollLeft]):[];const vis=S.offices.filter(o=>allowed(o.id));
   if(U.office!=='all'&&!vis.find(o=>o.id===U.office))U.office='all';
   const st=stats();
   const pills=`<div class="pills" style="margin:14px 0 0"><button class="pill ${U.office==='all'?'on':''}" data-off="all">All offices<b>${vis.length}</b></button>${vis.map(o=>`<button class="pill ${U.office===o.id?'on':''}" data-off="${o.id}" title="${esc(o.name)}">${esc(o.tag||o.short)}<b>${S.crews.filter(c=>c.office===o.id).length}</b></button>`).join('')}${isAdmin()?`<button class="pill" data-addoff="1" title="Add office" aria-label="Add office">${ic('plus')}</button>`:''}</div>`;
@@ -624,7 +625,7 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
   const tabbar=`<div class="tabs" role="tablist">${vt.map(t=>`<button class="tab ${U.tab===t[0]?'on':''}" role="tab" data-tab="${t[0]}">${ic(t[1])} ${t[2]} <span class="mut">(${t[3]})</span></button>`).join('')}<span class="sp"></span><span class="mut" style="font-size:11px">${ic('pencil')} Click any cell to edit inline</span></div>`;
   const banner=dbMode==='local'?'<div class="banner">Preview mode: changes are saved in this browser only. Open the published page to save for everyone.</div>':'';
   app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,eq:vEq,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
-  applyCustomCols();applyHidden();applySort();applyColFilters();window.scrollTo(0,y);saveView()}
+  applyCustomCols();applyHidden();applySort();applyColFilters();window.scrollTo(0,y);$$('#pane .tw').forEach((e,i)=>{if(sc[i]){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]}});SCR.k=scKey;saveView()}
 
 /* ---------- views ---------- */
 const plus=(c,l='Add')=>`<button class="btn sm" data-add="${c}">${ic('plus')} ${l}</button>`;
@@ -777,7 +778,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
   if(d.skadd){skPop(d.skadd,t);return}
-  if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
+  if(d.day){const [id,x]=d.day.split('|'),p=S.people.find(q=>q.id===id);if(!p)return;t.classList.toggle('on');t.setAttribute('aria-pressed',t.classList.contains('on'));const set=new Set(p.days||[]);set.has(x)?set.delete(x):set.add(x);put('people',{...p,days:DAYS.filter(y=>set.has(y))},'edit','Available days: '+(set.has(x)?'added ':'removed ')+x);return}
   if(d.skill){U.skill=(d.skill===U.skill||d.skill==='all')?'all':d.skill;render()}else if(d.off){U.office=d.off;const oo=S.offices.find(x=>x.id===d.off);if(oo&&oo.deftab&&tabOn(oo,oo.deftab))U.tab=oo.deftab;render()}else if(d.addoff){openEdit('offices')}else if(d.tab){U.tab=d.tab;render()}else if(d.goalert){U.tab='veh';U.vf='alert';render()}
   else if(d.vf){U.vf=d.vf;render()}else if(d.gf){U.gf=d.gf;render()}else if(d.pf){U.pf=d.pf;render()}else if(d.inv){U.inv=d.inv;render()}
   else if(d.rep){openReport(d.rep)}else if(d.attn){U.attnAll=!U.attnAll;render()}else if(d.attnopen){U.attnOpen=!U.attnOpen;render()}else if(d.add){openEdit(d.add)}else if(d.edit&&d.c){openEdit(d.c,d.i)}else if(d.stk){stockDlg(d.stk,d.i)}
