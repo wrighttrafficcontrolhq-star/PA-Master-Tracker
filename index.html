@@ -590,7 +590,7 @@ function vPers(st){const UNAS=staffUnassigned(st.pe);const F={all:()=>true,unas:
   <div class="legend">${skillList().map(l=>{const n=st.pe.filter(p=>p.skills.includes(l)).length;return n||U.skill===l?`<button type="button" class="chip sk ${skCls(l)}${U.skill===l?' sel':''}" data-skill="${esc(l)}">${esc(l)} (${n})</button>`:''}).join('')}${U.skill!=='all'?'<button type="button" class="chip sk" data-skill="all">\u2715 Clear filter</button>':''}</div>
   <div class="tw"><table><thead><tr><th>Office</th><th>Employee Name</th><th>Skills</th><th>Start Date</th><th>Certifications</th><th>Company Phone</th><th>Phone Number</th><th>IMEI</th><th>Fuel PIN</th><th>Key Fob</th><th>Edit</th></tr></thead><tbody>
   ${rows.map(p=>{const oos=p.skills.includes('OOS');return `<tr class="${oos?'oos':''}"><td>${sel('people',p.id,'office',p.office,officeOpts())}</td><td><b style="${oos?'color:var(--bad)':''}">${esc(p.name)}</b></td>
-   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit skills">${p.skills.map(s=>`<button type="button" class="chip sk ${sk[s]??(s.startsWith('LOA')?'c-bad':'')}${U.skill===s?' sel':''}" data-skill="${esc(s)}" title="Show only ${esc(s)}">${esc(s)}</button>`).join('')||'<span class="mut">Skills +</span>'}</div></td>
+   <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit skills">${p.skills.map(s=>`<button type="button" class="chip sk ${sk[s]??(s.startsWith('LOA')?'c-bad':'')}${U.skill===s?' sel':''}" data-skill="${esc(s)}" title="Show only ${esc(s)}">${esc(s)}</button>`).join('')||'<span class="mut">No skills</span>'}<button type="button" class="chip sk" data-skadd="${esc(p.id)}" title="Add or remove skills" style="font-weight:700">+</button></div></td>
    <td><input type="date" data-ch="1" data-c="people" data-i="${esc(p.id)}" data-f="start" value="${esc(p.start)}" aria-label="Start date"><div class="mut" style="font-size:10px">${tenure(p.start)}</div></td>
    <td><div style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer" data-edit="1" data-c="people" data-i="${esc(p.id)}" title="Edit certifications">${p.certs.map(c=>`<span class="chip c-acc">${esc(c)}</span>`).join('')||'<span class="mut">Certs +</span>'}</div></td>
    <td>${tg('people',p.id,'cp',p.cp,'yn')}</td><td class="mono">${ed('people',p.id,'phone',p.phone)}</td><td class="mono" style="font-size:11px">${ed('people',p.id,'imei',p.imei)}</td><td>${mk(p.fuel)}</td><td>${mk(p.fob)}</td><td>${editBtn('people',p.id)}</td></tr>`}).join('')}</tbody></table></div>`}
@@ -639,6 +639,7 @@ function exportCSV(){const ts=$$('#pane table');if(!ts.length)return;const csv=t
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed],[data-edit]');if(!t)return;const d=t.dataset;
+  if(d.skadd){skPop(d.skadd,t);return}
   if(d.skill){U.skill=(d.skill===U.skill||d.skill==='all')?'all':d.skill;render()}else if(d.off){U.office=d.off;const oo=S.offices.find(x=>x.id===d.off);if(oo&&oo.deftab&&tabOn(oo,oo.deftab))U.tab=oo.deftab;render()}else if(d.addoff){openEdit('offices')}else if(d.tab){U.tab=d.tab;render()}else if(d.goalert){U.tab='veh';U.vf='alert';render()}
   else if(d.vf){U.vf=d.vf;render()}else if(d.gf){U.gf=d.gf;render()}else if(d.pf){U.pf=d.pf;render()}else if(d.inv){U.inv=d.inv;render()}
   else if(d.rep){openReport(d.rep)}else if(d.attn){U.attnAll=!U.attnAll;render()}else if(d.add){openEdit(d.add)}else if(d.edit&&d.c){openEdit(d.c,d.i)}else if(d.stk){stockDlg(d.stk,d.i)}
@@ -795,8 +796,31 @@ document.addEventListener('change',e=>{const t=e.target;if(U.page!=='settings')r
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.lenter){const b=$(`[data-ladd="${e.target.dataset.lenter}"]`);if(b)b.click()}});
 
 
+/* ---------- quick skills popover (no Edit needed) ---------- */
+function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid===id;old.remove();if(same)return}
+  const p=S.people.find(x=>x.id===id);if(!p)return;
+  const el=document.createElement('div');el.id='skpop';el.dataset.pid=id;
+  el.style.cssText='position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:10px;width:250px;max-height:70vh;overflow:auto';
+  const draw=()=>{const cur=(S.people.find(x=>x.id===id)||p).skills||[];
+    el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(p.name)} — skills</div>
+    <div style="display:flex;flex-direction:column;gap:2px">${skillList().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div>
+    <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
+    <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
+    el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
+    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
+      const ex=skillList().find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
+    $('#skaddnew').onclick=add;$('#sknew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}};
+  const toggle=(sk,on)=>{const row=S.people.find(x=>x.id===id);if(!row)return;const set=new Set(row.skills||[]);on?set.add(sk):set.delete(sk);
+    const ok=put('people',{...row,skills:[...set]},'edit','Skills: '+(on?'added ':'removed ')+sk);
+    if(ok===false){draw();return}const sy=el.scrollTop;setTimeout(()=>{draw();el.scrollTop=sy},0)};
+  document.body.appendChild(el);draw();
+  const r=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(r.left,innerWidth-262))+'px';el.style.top=Math.min(r.bottom+6,innerHeight-el.offsetHeight-8)+'px';
+  setTimeout(()=>{const off=e=>{if(!el.contains(e.target)&&!e.target.closest('[data-skadd]')){el.remove();document.removeEventListener('mousedown',off)}};document.addEventListener('mousedown',off)},0);
+  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){el.remove();document.removeEventListener('keydown',k)}})}
+function saveCfgQuiet(patch){SET.cfg={...(SET.cfg||{}),...patch};setSetting({cfg:SET.cfg});applyCfg()}
+
 /* ---------- DLS Fixer page ---------- */
-const DL={files:{},kml:{},results:[],log:[],filter:'all',running:false,tmode:''};
+const DL={files:{},kml:{},results:[],log:[],filter:'all',running:false,tmode:'',sets:{},rev:null,revNone:[]};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s)});
 async function dlsLibs(){if(!window.ExcelJS)await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
   if(!window.DLS_PLANS)await loadScript('dls-plans.js');if(!window.DLS)await loadScript('dls.js');
@@ -808,10 +832,46 @@ async function dlsLibs(){if(!window.ExcelJS)await loadScript('https://cdn.jsdeli
 const dlsBase=n=>n.replace(/\.[^.]+$/,'').toLowerCase();
 function dlsPairs(){const out=[];Object.keys(DL.files).sort().forEach(k=>out.push({k,name:DL.files[k].name,kml:!!DL.kml[k]}));
   const orphan=Object.keys(DL.kml).filter(k=>!DL.files[k]);return {out,orphan}}
-function dlsExtraPlan(){return String((SET&&SET.dlsPlan)||'').split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim())).filter(a=>a.length>=4&&a[0]&&isFinite(+a[2])&&isFinite(+a[3])).map(a=>[a[0],a[1],+a[2],+a[3],a[4]||'',a[5]||''])}
+function dlsExtraPlan(){const t=String((SET&&SET.dlsPlan)||'').split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim())).filter(a=>a.length>=4&&a[0]&&isFinite(+a[2])&&isFinite(+a[3])).map(a=>[a[0],a[1],+a[2],+a[3],a[4]||'',a[5]||'']);
+  const sets=Object.values((SET&&SET.dlsSets)||{}).concat(Object.values(DL.sets||{}));sets.forEach(x=>(x.rows||[]).forEach(r=>t.push(r)));return t}
+/* plan PDFs: read, review, store */
+const PLK=(c,r)=>c+'|'+String(r).replace(/^(SR|US)/,'R');
+function dlsCompare(rows){const B={};((window.DLS_PLANS&&DLS_PLANS.plan)||[]).forEach(b=>{(B[PLK(b[0],b[1])]=B[PLK(b[0],b[1])]||[]).push([b[2],b[3]])});
+  rows.forEach(r=>{const b=B[PLK(r.cty,r.route)];if(!b){r.st='new';r.stt='Not in the built-in list'}
+    else if(b.some(x=>Math.abs(x[0]-r.from)<.02&&Math.abs(x[1]-r.to)<.02)){r.st='same';r.stt='Matches the built-in limit'}
+    else{r.st='diff';r.stt='Built-in has '+b.sort((x,y)=>x[0]-y[0]).map(x=>x[0]+'–'+x[1]).join(', ')}})}
+async function dlsReadPlans(files){DL.rev=null;const sets=[];
+  try{await dlsLibs();if(!window.PLANPDF)await loadScript('dls-planpdf.js');
+    for(const f of files){const st=$('#dlpst');const r=await PLANPDF.readPdf(await f.arrayBuffer(),(n,t)=>{if(st)st.textContent=f.name+': page '+n+' of '+t});
+      sets.push({name:f.name.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,''),res:r})}
+  }catch(e){toast('Plan reader: '+(e.message||e));return}
+  const withRows=sets.filter(x=>x.res.rows.length);
+  DL.revNone=sets.filter(x=>!x.res.rows.length).map(x=>x.name);
+  DL.rev=withRows.map(x=>{const rows=x.res.rows.map(r=>({cty:r.cty,route:r.route,from:r.from,to:r.to,fd:r.fd,td:r.td,flag:r.flag,guess:r.guess,keep:true}));dlsCompare(rows);return {name:x.name,rows,skipped:x.res.skipped,layouts:Object.keys(x.res.layouts).join(', ')}});
+  renderDls()}
+function dlsRevHTML(){let h='';
+  if(DL.revNone&&DL.revNone.length)h+=`<p class="mut" style="font-size:12px">No long-line tables found in: ${DL.revNone.map(esc).join(', ')} (for example a raised-marker or title-only plan).</p>`;
+  (DL.rev||[]).forEach((v,vi)=>{const keep=v.rows.filter(r=>r.keep).length,sk=v.skipped||{};
+    h+=`<div class="box" style="margin:10px 0"><h4>${esc(v.name)} <span class="mut" style="font-weight:400;font-size:12px">${v.rows.length} sections found${sk.nowork?`, ${sk.nowork} "no work" rows left out`:''}${sk.ramp?`, ${sk.ramp} ramp rows left out`:''}${sk.noqty?`, ${sk.noqty} rows with no quantity left out`:''}</span></h4><div style="padding:10px 12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input class="inp" data-rvname="${vi}" value="${esc(v.name)}" style="min-width:220px"><span class="mut" style="font-size:12px">${keep} of ${v.rows.length} ticked</span><span class="sp"></span>
+      <button class="btn" data-rvuse="${vi}">Use for this session</button>${isAdmin()?`<button class="btn pri" data-rvsave="${vi}">Save for everyone</button>`:''}<button class="btn" data-rvdrop="${vi}">Discard</button></div>
+    <p class="mut" style="font-size:12px;margin:0 0 6px">Untick anything that is not real work, and fix a route that is wrong. <b>SR / US</b> are treated the same; only <b>IR</b> (interstate) matters, and plans that show just a number (like 260035) are guessed.</p>
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>County</th><th>Route</th><th>From</th><th>To</th><th>Location</th><th>Compared with built-in</th></tr></thead><tbody>${v.rows.map((r,ri)=>`<tr${r.keep?'':' style="opacity:.45"'}><td><input type="checkbox" data-rv="${vi}.${ri}.keep" ${r.keep?'checked':''}></td><td>${esc(r.cty)}</td>
+      <td><input class="inp" style="width:78px" data-rv="${vi}.${ri}.route" value="${esc(r.route)}">${r.guess?' <span class="mut" title="Route type guessed from the number">?</span>':''}</td>
+      <td><input class="inp" style="width:70px" data-rv="${vi}.${ri}.from" value="${r.from}"></td><td><input class="inp" style="width:70px" data-rv="${vi}.${ri}.to" value="${r.to}"></td>
+      <td style="font-size:12px">${esc([r.fd,r.td].filter(Boolean).join(' → '))}${r.flag?` <span class="chip c-warn">${esc(r.flag)}</span>`:''}</td>
+      <td style="font-size:12px"><span class="chip ${r.st==='same'?'c-good':r.st==='diff'?'c-warn':''}">${r.st==='same'?'Same':r.st==='diff'?'Different':'New'}</span> <span class="mut">${esc(r.stt||'')}</span></td></tr>`).join('')}</tbody></table></div></div></div>`});
+  return h}
+function dlsPlanSetsHTML(){const sv=Object.entries((SET&&SET.dlsSets)||{}),ss=Object.entries(DL.sets||{});
+  if(!sv.length&&!ss.length)return '';
+  return `<div class="tw" style="margin:10px 0 0"><table><thead><tr><th>Plan</th><th>Sections</th><th>Where</th><th></th></tr></thead><tbody>${sv.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>Saved for everyone</td><td>${isAdmin()?`<button class="btn" data-rvdel="${esc(k)}">Remove</button>`:''}</td></tr>`).join('')}${ss.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>This session only</td><td><button class="btn" data-rvdels="${esc(k)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`}
 function renderDls(){const app=$('#app');if(ME&&ME.role==='viewer'){U.page='tracker';render();return}
   const {out,orphan}=dlsPairs();
   app.innerHTML=`<div class="sumh"><h2>DLS Fixer</h2><span class="mut" style="font-size:12px">Checks DLS reports against their GPS (KML) files and ODOT TIMS. Your original files are never changed.</span><span class="sp"></span><button class="btn" data-sumback="1">← Back to tracker</button></div>
+  <div class="box" style="margin-bottom:12px"><h4>Plans <span class="mut" style="font-weight:400;font-size:12px">(optional)</span></h4><div style="padding:12px">
+   <p class="mut" style="font-size:12px;margin:0 0 8px">Upload contract plan PDFs and the long-line tables are read into plan limits. You review them before anything is used. The built-in list already covers several contracts, so you only need this for new ones.</p>
+   <input type="file" id="dlpl" multiple accept=".pdf" style="display:none"><button class="btn" id="dlplpick">Read plan PDFs…</button> <span class="mut" id="dlpst" style="font-size:12px"></span>
+   ${dlsPlanSetsHTML()}<div id="dlrev">${dlsRevHTML()}</div></div></div>
   <div class="box" style="margin-bottom:12px"><h4>1. Add files</h4><div style="padding:12px">
    <p class="mut" style="font-size:12px;margin:0 0 8px">Pick the DLS <b>.xlsx</b> reports and their <b>.kml</b> files together (a KML must have the same file name as its report). Flow-Meter and Stroke Counter reports are handled.</p>
    <input type="file" id="dlf" multiple accept=".xlsx,.kml" style="display:none"><button class="btn pri" id="dlpick">Choose files…</button>
@@ -826,6 +886,14 @@ function renderDls(){const app=$('#app');if(ME&&ME.role==='viewer'){U.page='trac
   $('#dlpick').onclick=()=>$('#dlf').click();
   $('#dlf').onchange=async e=>{for(const f of e.target.files){const k=dlsBase(f.name);if(/\.kml$/i.test(f.name))DL.kml[k]=await f.text();else if(/\.xlsx$/i.test(f.name))DL.files[k]={name:f.name,file:f};else toast(f.name+': only .xlsx and .kml files')}renderDls()};
   $('#dlrun').onclick=runDls;
+  $('#dlplpick').onclick=()=>$('#dlpl').click();
+  $('#dlpl').onchange=async e=>{const fs=[...e.target.files];if(fs.length){$('#dlpst').textContent='Loading PDF reader…';await dlsReadPlans(fs)}};
+  if($('#dlrev'))$('#dlrev').onchange=e=>{const t=e.target,rv=t.dataset.rv,nm=t.dataset.rvname;
+    if(nm!==undefined){DL.rev[+nm].name=t.value;return}
+    if(!rv)return;const [vi,ri,f]=rv.split('.');const r=DL.rev[+vi].rows[+ri];
+    if(f==='keep'){r.keep=t.checked;renderDls();return}
+    if(f==='route'){r.route=t.value.toUpperCase().trim();r.guess=false}else{const v=parseFloat(t.value);if(isFinite(v))r[f]=v;else t.value=r[f]}
+    dlsCompare([r])}
   if($('#dlplansave'))$('#dlplansave').onclick=()=>{setSetting({dlsPlan:$('#dlplan').value});toast('Saved')}}
 function dlsResultsHTML(){if(!DL.results.length&&!DL.log.length)return '';
   const types=[...new Set(DL.log.map(l=>l.result))],cnt=t=>DL.log.filter(l=>l.result===t).length;
@@ -846,6 +914,16 @@ async function runDls(){if(DL.running)return;const {out}=dlsPairs();if(!out.leng
 function dlsDownload(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='dls')return;const d=b.dataset;
   if(d.dlrm){const k=d.dlrm;delete DL.files[k];delete DL.kml[k];renderDls()}
+  else if(d.rvuse!==undefined||d.rvsave!==undefined){const vi=+(d.rvuse!==undefined?d.rvuse:d.rvsave),v=DL.rev[vi];
+    const rows=v.rows.filter(r=>r.keep&&isFinite(r.from)&&isFinite(r.to)&&/\d/.test(r.route)).map(r=>[r.cty,r.route,r.from,r.to,r.fd||'',r.td||'']);
+    if(!rows.length){toast('Nothing ticked');return}
+    const id='p'+Date.now().toString(36),set={name:v.name||'Plan',date:new Date().toISOString().slice(0,10),rows};
+    if(d.rvsave!==undefined){setSetting({dlsSets:Object.assign({},(SET&&SET.dlsSets)||{},{[id]:set})});toast('Saved '+rows.length+' sections for everyone')}
+    else{DL.sets[id]=set;toast('Using '+rows.length+' sections this session')}
+    DL.rev.splice(vi,1);renderDls()}
+  else if(d.rvdrop!==undefined){DL.rev.splice(+d.rvdrop,1);renderDls()}
+  else if(d.rvdel!==undefined){const x=Object.assign({},(SET&&SET.dlsSets)||{});delete x[d.rvdel];setSetting({dlsSets:x});renderDls()}
+  else if(d.rvdels!==undefined){delete DL.sets[d.rvdels];renderDls()}
   else if(d.dldl){if(d.dldl==='all')DL.results.forEach((r,i)=>setTimeout(()=>dlsDownload(r.blob,r.name),i*400));else{const r=DL.results[+d.dldl];dlsDownload(r.blob,r.name)}}
   else if(d.dlf){DL.filter=d.dlf;$('#dlres').innerHTML=dlsResultsHTML()}
   else if(d.dllog){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';dlsDownload(new Blob([['File,Row,Result,Detail'].concat(DL.log.map(l=>[l.file,l.row,l.result,l.detail].map(q).join(','))).join('\r\n')],{type:'text/csv'}),'DLS-Fixer-log.csv')}});
