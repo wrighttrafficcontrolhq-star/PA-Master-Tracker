@@ -585,7 +585,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.14',APP_D='Dec 11, 2026';
+const APP_V='1.15',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -622,12 +622,15 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
     <div class="offlist" id="offlist" hidden role="listbox"><input type="search" id="offq" placeholder="Find an office\u2026" aria-label="Find an office" autocomplete="off">
     <div class="offitems">${vis.length>1?`<button type="button" role="option" class="offi ${U.office==='all'?'on':''}" data-off="all" data-q="all offices"><span>All offices</span><b>${vis.length}</b></button>`:''}${sorted.map(o=>`<button type="button" role="option" class="offi ${U.office===o.id?'on':''}" data-off="${o.id}" data-q="${esc(((o.tag||'')+' '+(o.name||'')).toLowerCase())}"><span>${esc(o.tag||o.short||o.name)}<small>${esc(o.name||'')}</small></span><b>${cnt(o.id)}</b></button>`).join('')}</div>
     ${isAdmin()?`<button type="button" class="offi" data-addoff="1" style="border-top:1px solid var(--line)"><span>${ic('plus')} Add office</span></button>`:''}</div></div>`;
-  const cards=`<div class="ocards">${vis.filter(o=>U.office==='all'||o.id===U.office).map(o=>{const cr=S.crews.filter(c=>c.office===o.id),ve=S.vehicles.filter(v=>v.office===o.id),g=S.gsf.filter(x=>x.office===o.id).length/2,pe=S.people.filter(p=>p.office===o.id).length;
-    const low=S.inventory.filter(i=>i.office===o.id&&i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
-    const cell=(l,v,cls)=>`<div class="${cls||(v===0||v==='0'||v==='0/0'?'z':'')}"><span>${l}</span><b>${v}</b></div>`;
-    return `<div class="oc"><div class="row"><div><div class="otag">${tagOf(o.id)}${o.ls?'<span class="chip">Line Striping</span>':''}</div><button type="button" class="oname" data-off="${o.id}" title="Open ${esc(o.name)}">${esc(o.name)}</button></div><span style="white-space:nowrap"><button class="ico" data-rep="${o.id}" title="Reports for this office" aria-label="Reports for this office">${ic('print')}</button><button class="ico" data-edit="1" data-c="offices" data-i="${o.id}" title="Edit office">${ic('pencil')}</button></span></div>
-     <div class="who"><span>${esc(o.title)}: <b style="font-weight:600;color:var(--txt,inherit)">${esc(o.om)}</b></span>${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:''}</div>
-     <div class="st">${tabOn(o,'sched')?cell('Crews',cr.filter(filled).length+'/'+cr.length):''}${tabOn(o,'veh')?cell('Vehicles',ve.length):''}${tabOn(o,'gsf')?cell('GSF Sets',g):''}${tabOn(o,'inv')?cell('Low Stock',low,low>0?'w':'z'):''}${tabOn(o,'pers')?cell('Staff',pe):''}</div></div>`}).join('')}</div>`;
+  const scp=vis.filter(o=>U.office==='all'||o.id===U.office),one1=U.office!=='all'&&scp.length===1?scp[0]:null;
+  const sum=f=>scp.reduce((a,o)=>a+f(o),0),anyT=t=>scp.some(o=>tabOn(o,t));
+  const cell=(l,v,cls)=>`<div class="${cls||(v===0||v==='0'||v==='0/0'?'z':'')}"><span>${l}</span><b>${v}</b></div>`;
+  const lowOf=o=>S.inventory.filter(i=>i.office===o.id&&i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
+  const crT=sum(o=>tabOn(o,'sched')?S.crews.filter(c=>c.office===o.id).length:0),crF=sum(o=>tabOn(o,'sched')?S.crews.filter(c=>c.office===o.id&&filled(c)).length:0),lowT=sum(o=>tabOn(o,'inv')?lowOf(o):0);
+  const stats4=`<div class="st">${anyT('sched')?cell('Crews',crF+'/'+crT):''}${anyT('veh')?cell('Vehicles',sum(o=>tabOn(o,'veh')?S.vehicles.filter(v=>v.office===o.id).length:0)):''}${anyT('gsf')?cell('GSF Sets',sum(o=>tabOn(o,'gsf')?S.gsf.filter(x=>x.office===o.id).length/2:0)):''}${anyT('inv')?cell('Low Stock',lowT,lowT>0?'w':'z'):''}${anyT('pers')?cell('Staff',sum(o=>tabOn(o,'pers')?S.people.filter(p=>p.office===o.id).length:0)):''}</div>`;
+  const cards=`<div class="ocards" style="grid-template-columns:1fr">${one1?`<div class="oc"><div class="row"><div><div class="otag">${tagOf(one1.id)}${one1.ls?'<span class="chip">Line Striping</span>':''}</div><div class="oname" style="cursor:default">${esc(one1.name)}</div></div><span style="white-space:nowrap"><button class="ico" data-rep="${one1.id}" title="Reports for this office" aria-label="Reports for this office">${ic('print')}</button><button class="ico" data-edit="1" data-c="offices" data-i="${one1.id}" title="Edit office" aria-label="Edit office">${ic('pencil')}</button></span></div>
+     <div class="who"><span>${esc(one1.title)}: <b style="font-weight:600;color:var(--txt,inherit)">${esc(one1.om)}</b></span>${one1.email?`<a href="mailto:${esc(one1.email)}">${esc(one1.email)}</a>`:''}</div>${stats4}</div>`
+   :`<div class="oc"><div class="row"><div><div class="otag"><span class="chip">${scp.length} office${scp.length===1?'':'s'}</span></div><div class="oname" style="cursor:default">All offices \u2014 totals</div></div><span style="white-space:nowrap"><button class="btn sm" id="ocsum">${ic('chart')} Compare offices</button><button class="ico" data-rep="all" title="Reports for all offices" aria-label="Reports for all offices">${ic('print')}</button></span></div>${stats4}</div>`}</div>`;
   const scopeO=vis.filter(o=>U.office==='all'||o.id===U.office),tOn=t=>scopeO.some(o=>tabOn(o,t));const {cr,ve,gs,eq,pe}=st;const asg=ve.filter(v=>v.status==='Assigned').length,un=ve.filter(v=>v.status==='Unassigned').length,oosv=ve.filter(v=>v.status==='OOS').length;
   const alerts=ve.filter(vAlert).length,over=ve.filter(vOver).length,gA=gs.filter(g=>g.status==='Assigned').length,gT=gs.filter(g=>g.status==='Transferring').length,gU=gs.filter(g=>g.status==='Unassigned').length;
   const onCrew=new Set();S.crews.forEach(c=>['lead','flagger','backup'].forEach(k=>onCrew.add(stripName(c[k]).toLowerCase())));
@@ -797,6 +800,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.shoff){U.showOff=!U.showOff;render();return}
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
+  if(t.id==='ocsum'){U.page='summary';render();window.scrollTo(0,0);return}
   if(d.offtoggle){const L=$('#offlist');if(L){L.hidden=!L.hidden;t.setAttribute('aria-expanded',String(!L.hidden));if(!L.hidden){const q=$('#offq');q.value='';$$('.offi',L).forEach(x=>x.hidden=false);q.focus()}}return}
   if(d.skadd){skPop(d.skadd,t);return}
   if(d.certadd){certPop(d.certadd,t);return}
