@@ -59,7 +59,7 @@ td input,td select{padding:3px 5px;font-size:12px}
 .pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;width:fit-content;max-width:100%}.pill{background:transparent;border:0;border-radius:7px;padding:6px 11px;font-weight:600;font-size:12.5px;white-space:nowrap;color:var(--mut);display:inline-flex;align-items:center;gap:6px}.pill:hover{color:var(--txt,inherit);background:rgba(128,128,128,.12)}.pill b{font-size:10.5px;font-weight:600;opacity:.65;background:rgba(128,128,128,.18);border-radius:9px;padding:1px 6px}.pill.on b{background:rgba(255,255,255,.25);opacity:1}
 .pill b{font-weight:600;color:var(--mut)}.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}.pill.on b{color:#fff}
 .hdr{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.logo{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center}
+.logo{width:34px;height:34px;display:grid;place-items:center}.logo img{width:100%;height:100%;object-fit:contain;display:block}
 .ttl{font-weight:800;font-size:17px}.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 .srch{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:0 9px;min-width:200px;flex:1;max-width:300px}.srch input{border:0;background:transparent;flex:1;padding:7px 0}
 .ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin:16px 0 20px}
@@ -92,7 +92,8 @@ button.tile{display:flex;flex-direction:column;justify-content:flex-start;align-
 .banner{background:var(--accs);border:1px solid var(--acc);color:var(--text);padding:8px 14px;border-radius:8px;margin:10px 0;font-size:12px}
 .act li{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:5px;list-style:none;flex-wrap:wrap}.act{padding:0;margin:0}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
-.srch{position:relative}
+.srch{position:relative}.srch #bref{border:0;background:transparent;color:var(--mut);padding:5px;cursor:pointer;flex:none}.srch #bref:hover{color:var(--acc)}
+@media(min-width:1450px){.hdr{flex-wrap:nowrap}.hdr .sp{display:none}.hdr>div:nth-child(2){flex:1 1 0;min-width:0}.hdr .srch{flex:0 1 460px;max-width:460px}.hdr .hb{flex:1 1 0;justify-content:flex-end;flex-wrap:nowrap;padding-left:62px;min-width:0}}
 .sres{position:absolute;top:calc(100% + 6px);left:-1px;right:-1px;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-height:70vh;overflow:auto;z-index:60}
 .sres h5{margin:0;padding:6px 12px;font-size:10px;letter-spacing:.05em;color:var(--mut);background:var(--panel2);position:sticky;top:0;text-transform:uppercase}
 .hb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -517,7 +518,7 @@ function closeModal(){const m=$('#modal');if(m)m.remove()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();hideResults()}});
 
 /* ---------- login ---------- */
-const shell=(inner)=>{$('#root').innerHTML=`<div class="lock"><div class="lc"><div class="logo">PA</div><h2 style="margin:0">${esc(SET.title)}</h2>${inner}</div></div>`};
+const shell=(inner)=>{$('#root').innerHTML=`<div class="lock"><div class="lc"><div class="logo"><img src="logo-mark.png" alt="Right Traffic" width="34" height="34"></div><h2 style="margin:0">${esc(SET.title)}</h2>${inner}</div></div>`};
 function renderLogin(msg,ok){shell(`<p class="mut" style="font-size:12px;margin:4px 0 14px">Sign in with your work email to access your office</p>
   <form id="lf" style="text-align:left"><div class="f" style="grid-template-columns:1fr"><label class="mut" for="le">Email</label><input id="le" type="email" required autocomplete="username" value="${esc(ls.get('email')||'')}" style="width:100%"></div>
   <div class="f" style="grid-template-columns:1fr"><label class="mut" for="lp">Password</label><input id="lp" type="password" required autocomplete="current-password" style="width:100%"></div>
@@ -555,10 +556,10 @@ const ROLE_NOTE='';
 /* ---------- main render ---------- */
 function boot(){const cs=document.createElement('div');$('#root').innerHTML=`<div id="hdr"></div><div class="wrap"><div id="app"></div></div>`;renderHeader();render()}
 function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(o=>allowed(o.id)).length;const qv=$('#qs')?$('#qs').value:U.q;
-  h.innerHTML=`<div class="hdr"><div class="logo">PA</div><div><div style="display:flex;gap:8px;align-items:center"><span class="ttl">${esc(SET.title)}</span><span class="chip" style="background:var(--panel)">${esc(SET.company)}</span></div>
+  h.innerHTML=`<div class="hdr"><div class="logo"><img src="logo-mark.png" alt="Right Traffic" width="34" height="34"></div><div><div style="display:flex;gap:8px;align-items:center"><span class="ttl">${esc(SET.title)}</span><span class="chip" style="background:var(--panel)">${esc(SET.company)}</span></div>
    <div class="mut" style="font-size:11px"><b style="color:var(--text)">${n} Offices Combined</b> · Select an office below to filter or edit ${isAdmin()?`<button class="ico" id="et" title="Edit tracker title" aria-label="Edit tracker title">${ic('pencil')}</button>`:''}</div></div><span class="sp"></span>
-   <div class="srch">${ic('search')}<input id="qs" type="search" autocomplete="off" placeholder="Search crews, trucks, FRM#, staff..." value="${esc(qv)}"><div class="sres" id="sres" hidden></div></div><div class="hb"><button class="btn pri" id="binst" ${deferredInstall?'':'hidden'}>${ic('dl')} <span class="bl">Install app</span></button><button class="btn" id="bsum" title="Executive summary">${ic('chart')} <span class="bl">Summary</span></button><button class="btn" id="bcal" title="Availability calendar">${ic('cal')} <span class="bl">Calendar</span></button><button class="btn" id="brep" title="Reports">${ic('print')} <span class="bl">Reports</span></button>
-   <button class="btn" id="bref" title="Refresh data (no page reload)" aria-label="Refresh data">${ic('refresh')}</button><div class="mnu"><button class="btn" id="bmenu" aria-haspopup="true" aria-expanded="false" title="More">${ic('menu')} <span class="bl">Menu</span></button><div class="mnul" id="mnul" role="menu" hidden>
+   <div class="srch">${ic('search')}<input id="qs" type="search" autocomplete="off" placeholder="Search crews, trucks, FRM#, staff..." value="${esc(qv)}"><button type="button" class="ico" id="bref" title="Refresh data (no page reload)" aria-label="Refresh data">${ic('refresh')}</button><div class="sres" id="sres" hidden></div></div><div class="hb"><button class="btn pri" id="binst" ${deferredInstall?'':'hidden'}>${ic('dl')} <span class="bl">Install app</span></button><button class="btn" id="bsum" title="Executive summary">${ic('chart')} <span class="bl">Summary</span></button><button class="btn" id="bcal" title="Availability calendar">${ic('cal')} <span class="bl">Calendar</span></button><button class="btn" id="brep" title="Reports">${ic('print')} <span class="bl">Reports</span></button>
+   <div class="mnu"><button class="btn" id="bmenu" aria-haspopup="true" aria-expanded="false" title="More">${ic('menu')} <span class="bl">Menu</span></button><div class="mnul" id="mnul" role="menu" hidden>
    <button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bact" ${isAdmin()?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${isAdmin()?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${isAdmin()?'':'hidden'}>${ic('gear')}Settings</button>
    <hr><button role="menuitem" id="bcsv">${ic('dl')}Export this tab (CSV)</button><button role="menuitem" id="bpw">${ic('lock')}Change password</button><button role="menuitem" id="bth">${ic('sun')}Switch light / dark</button>
    <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ROLE[ME?ME.role:'']||''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button></div></div></div></div>`;
