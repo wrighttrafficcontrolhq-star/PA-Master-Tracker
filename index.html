@@ -44,7 +44,7 @@ td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr
 .c-acc{color:var(--acc);border-color:var(--accs);background:var(--accs)}
 .ed{cursor:text;border-radius:4px;padding:1px 3px;min-width:18px;display:inline-block}.ed:hover{outline:1px dashed var(--acc)}.ed.empty{color:var(--mut)}
 td input,td select{padding:3px 5px;font-size:12px}
-.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-weight:600;font-size:12px}
+.pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;width:fit-content;max-width:100%}.pill{background:transparent;border:0;border-radius:7px;padding:6px 11px;font-weight:600;font-size:12.5px;white-space:nowrap;color:var(--mut);display:inline-flex;align-items:center;gap:6px}.pill:hover{color:var(--txt,inherit);background:rgba(128,128,128,.12)}.pill b{font-size:10.5px;font-weight:600;opacity:.65;background:rgba(128,128,128,.18);border-radius:9px;padding:1px 6px}.pill.on b{background:rgba(255,255,255,.25);opacity:1}
 .pill b{font-weight:600;color:var(--mut)}.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}.pill.on b{color:#fff}
 .hdr{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .logo{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center}
@@ -497,7 +497,7 @@ const filled=c=>c.lead&&c.lead.toLowerCase()!=='unassigned';
 function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary'){renderSummary();return}if(U.page==='settings'){renderSettings();return}const y=window.scrollY;const vis=S.offices.filter(o=>allowed(o.id));
   if(U.office!=='all'&&!vis.find(o=>o.id===U.office))U.office='all';
   const st=stats();
-  const pills=`<div class="pills" style="margin:14px 0 0"><span class="mut" style="align-self:center;font-size:11px">${ic('build')} Office:</span><button class="pill ${U.office==='all'?'on':''}" data-off="all">All Offices <b>(${vis.length})</b></button>${vis.map(o=>`<button class="pill ${U.office===o.id?'on':''}" data-off="${o.id}">${esc(o.short||o.tag)} <b>(${S.crews.filter(c=>c.office===o.id).length})</b></button>`).join('')}${isAdmin()?`<button class="pill" data-addoff="1">${ic('plus')} Add Office</button>`:''}</div>`;
+  const pills=`<div class="pills" style="margin:14px 0 0"><button class="pill ${U.office==='all'?'on':''}" data-off="all">All offices<b>${vis.length}</b></button>${vis.map(o=>`<button class="pill ${U.office===o.id?'on':''}" data-off="${o.id}" title="${esc(o.name)}">${esc(o.tag||o.short)}<b>${S.crews.filter(c=>c.office===o.id).length}</b></button>`).join('')}${isAdmin()?`<button class="pill" data-addoff="1" title="Add office" aria-label="Add office">${ic('plus')}</button>`:''}</div>`;
   const cards=`<div class="ocards">${vis.filter(o=>U.office==='all'||o.id===U.office).map(o=>{const cr=S.crews.filter(c=>c.office===o.id),ve=S.vehicles.filter(v=>v.office===o.id),g=S.gsf.filter(x=>x.office===o.id).length/2,pe=S.people.filter(p=>p.office===o.id).length;
     const low=S.inventory.filter(i=>i.office===o.id&&i.reorder!==''&&i.reorder!=null&&i.onhand<=+i.reorder).length;
     const cell=(l,v,cls)=>`<div class="${cls||(v===0||v==='0'||v==='0/0'?'z':'')}"><span>${l}</span><b>${v}</b></div>`;
