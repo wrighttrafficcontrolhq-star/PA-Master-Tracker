@@ -44,7 +44,7 @@ td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr
 @media(max-width:700px){.calc{min-height:54px}.cnames{display:none}}
 .spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .asum{font-size:13px;font-weight:700;cursor:pointer;margin:14px 0 8px}.agrp{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--panel2)}.agrp>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none}.agrp>summary::-webkit-details-marker{display:none}.agrp>summary::before{content:'▸';margin-right:6px;color:var(--mut)}.agrp[open]>summary::before{content:'▾'}.agrp .an{flex:1;min-width:0}.agrp .as{font-size:11.5px;white-space:nowrap}.agrp ul{margin:0;padding:0 10px 8px}
-.frow th{padding:4px 6px;background:var(--panel);position:static}.frow input,.frow select{width:100%;min-width:70px;font-size:12px;padding:3px 6px;font-weight:400}
+.frow th{padding:4px 6px;background:var(--panel);position:sticky;top:var(--hh,31px);z-index:1;border-bottom:1px solid var(--line)}.frow input,.frow select{width:100%;min-width:70px;font-size:12px;padding:3px 6px;font-weight:400}
 .schedpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.dbtn.tdy{border-style:dashed;border-color:var(--acc)}.dbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .c-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
@@ -576,7 +576,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.4',APP_D='Dec 11, 2026';
+const APP_V='1.5',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -628,7 +628,7 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
   const tabbar=`<div class="tabs" role="tablist">${vt.map(t=>`<button class="tab ${U.tab===t[0]?'on':''}" role="tab" data-tab="${t[0]}">${ic(t[1])} ${t[2]} <span class="mut">(${t[3]})</span></button>`).join('')}<span class="sp"></span><span class="mut" style="font-size:11px">${ic('pencil')} Click any cell to edit inline</span></div>`;
   const banner=dbMode==='local'?'<div class="banner">Preview mode: changes are saved in this browser only. Open the published page to save for everyone.</div>':'';
   app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,eq:vEq,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
-  applyCustomCols();applyHidden();applySort();applyColFilters();window.scrollTo(0,y);$$('#pane .tw').forEach((e,i)=>{if(sc[i]){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]}});SCR.k=scKey;saveView()}
+  applyCustomCols();applyHidden();applySort();applyColFilters();$$('#pane table').forEach(t=>{if(t.tHead&&t.tHead.querySelector('.frow'))t.style.setProperty('--hh',t.tHead.rows[0].offsetHeight+'px')});window.scrollTo(0,y);$$('#pane .tw').forEach((e,i)=>{if(sc[i]){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]}});SCR.k=scKey;saveView()}
 
 /* ---------- views ---------- */
 const plus=(c,l='Add')=>`<button class="btn sm" data-add="${c}">${ic('plus')} ${l}</button>`;
