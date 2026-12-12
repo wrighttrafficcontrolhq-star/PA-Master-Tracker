@@ -205,7 +205,7 @@ function cfgGet(){if(_cfg)return _cfg;const c=SET.cfg||{},P=c.perms||{};
   const LP=c.perms||{},saved=Array.isArray(c.roles)?c.roles:[];
   const roles=ROLES0.map(d=>{const o=saved.find(x=>x.key===d.key)||{};const legacy=(d.key==='om'||d.key==='dispatcher')&&LP[d.key]?Object.fromEntries(['add','edit','del'].map(a=>[a,LP[d.key][a]!==false])):{};
     return d.locked?{...d}:{...d,name:o.name||d.name,perms:{...d.perms,...legacy,...(o.perms||{})}}}).concat(saved.filter(x=>x.key&&!ROLES0.some(d=>d.key===x.key)).map(x=>({key:x.key,name:x.name||'Role',base:x.base||'om',perms:x.perms||{}})));
-  return _cfg={roles,uroles:c.uroles||{},uregions:c.uregions||{},uextra:c.uextra||{},ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},skemg:c.skemg||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
+  return _cfg={roles,offskills:c.offskills||{},uroles:c.uroles||{},uregions:c.uregions||{},uextra:c.uextra||{},ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},skemg:c.skemg||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
 function applyCfg(){_cfg=null;const c=cfgGet();CF=c.ctl;[[SKILLS,c.lists.skills],[CERTS,c.lists.certs],[EQCATS,c.lists.eqcats],[INVTYPES,c.lists.invtypes],[SUPROLES,c.lists.superroles],[REGIONS,c.lists.regions||[]],[REGSEL,['',...(c.lists.regions||[])]]].forEach(([a,b])=>a.splice(0,a.length,...b))}
 const PERMDEFS=[['add','Add records',0],['edit','Change records',0],['del','Delete records',0],['bonus','Mark bonuses paid',0],['timeoff','Edit time off on the Calendar and import it',0],['imports','Import from Roads',0],['dls','DLS Fixer (plan and meter data)',0],['activity','Activity Report and record history',1],['offices','Add offices and change office setup (regions, sections, title)',1],['settings','Open Settings',1],['users','Manage Users (invite, change roles and offices)',1],['roles','Change roles and permissions',1]];
 const ADMINONLY=PERMDEFS.filter(p=>p[2]).map(p=>p[0]);
@@ -294,7 +294,8 @@ function applyColFilters(){U.tcf=U.tcf||{};const skip=/^(Edit|Update Stock|Actio
       fr.appendChild(th)});
     t.tHead.appendChild(fr)});tcfRun()}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='offq'){const q=t.value.trim().toLowerCase();$$('#offlist .offi[data-q]').forEach(x=>x.hidden=!!q&&!x.dataset.q.includes(q));return}if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='INPUT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='regsel'){U.office=t.value==='all'?'all':'r:'+t.value;render();return}if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='SELECT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
+function setOffSkills(oid,arr){const C=cfgGet(),os={...C.offskills};if(arr.length>=C.lists.skills.length&&C.lists.skills.every(x=>arr.includes(x)))delete os[oid];else os[oid]=arr;saveCfg({offskills:os})}
+document.addEventListener('change',e=>{const t=e.target;if(U.page==='settings'&&t.id==='skoff'){U.skoff=t.value;render();return}if(U.page==='settings'&&t.dataset.oskill!==undefined){const C=cfgGet(),oid=U.skoff||S.offices[0].id,cur=Array.isArray(C.offskills[oid])?C.offskills[oid]:[...C.lists.skills];setOffSkills(oid,t.checked?[...new Set([...cur,t.dataset.oskill])]:cur.filter(x=>x!==t.dataset.oskill));return}if(t.id==='regsel'){U.office=t.value==='all'?'all':'r:'+t.value;render();return}if(!t.dataset||t.dataset.tcf===undefined||t.tagName!=='SELECT')return;U.tcf[t.dataset.k]={...(U.tcf[t.dataset.k]||{}),[t.dataset.tcf]:t.value};tcfRun()});
 document.addEventListener('mousedown',e=>{const L=$('#offlist');if(L&&!L.hidden&&!e.target.closest('.offdd'))L.hidden=true});document.addEventListener('keydown',e=>{const L=$('#offlist');if(e.key==='Escape'&&L&&!L.hidden)L.hidden=true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tcfclear]');if(!b)return;const t=b.closest('table');U.tcf[t.dataset.tcfk]={};$$('[data-tcf]',t).forEach(x=>x.value='');tcfRun()});
 /* ---------- notes thread on a record ---------- */
@@ -523,7 +524,8 @@ const isEmg=p=>{const m=cfgGet().skemg||{};return !(p.skills||[]).includes('OOS'
 const emgSk=p=>{const m=cfgGet().skemg||{};return(p.skills||[]).filter(x=>m[x])};
 const skCls=l=>{const m=cfgGet().skcol||{};return m[l]??SKCOL[l]??(String(l).startsWith('LOA')?'c-bad':'')};
 const skSel=(l,attr)=>`<select ${attr} title="Color" style="padding:2px 4px;font-size:12px">${SKPAL.map(([v,n])=>`<option value="${v}"${skCls(l)===v?' selected':''}>${n}</option>`).join('')}</select>`;
-const skillList=()=>[...SKILLS];
+const skillsFor=oid=>{const a=cfgGet().offskills[oid];return Array.isArray(a)?SKILLS.filter(x=>a.includes(x)):[...SKILLS]};
+const skillList=()=>{const ids=S.offices.filter(o=>allowed(o.id)&&inOff(o.id)).map(o=>o.id);const set=new Set(ids.flatMap(skillsFor));return SKILLS.filter(x=>set.has(x))};
 const REGIONS=[],REGSEL=[''];
 const regOf=oid=>{const o=S.offices.find(x=>x.id===oid);return o&&REGIONS.includes(o.region)?o.region:''};
 const inOff=oid=>U.office==='all'||U.office===oid||(String(U.office).startsWith('r:')&&regOf(oid)===String(U.office).slice(2));
@@ -617,7 +619,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.36',APP_D='Dec 11, 2026';
+const APP_V='1.37',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -994,7 +996,12 @@ function sRegions(C){const a=C.lists.regions||[],offs=[...S.offices].sort((x,y)=
 const LISTDEFS=[['clients','Preferred clients (crew drop-down)'],['skills','Skills (tags on people)'],['certs','Certifications'],['eqcats','Equipment categories'],['invtypes','Inventory types'],['superroles','Supervisor roles']];
 function sLists(C){return `<p class="mut" style="font-size:12px">These are the choices people see in drop-downs and filters. Removing a name only takes it off the list: records that already use it keep it.</p>`+LISTDEFS.map(([k,l])=>{const a=C.lists[k];
   return `<div class="box" style="margin-bottom:12px"><h4>${l}</h4><div style="padding:10px"><div class="checks">${a.map((x,i)=>`<span class="chip${k==='skills'?' '+skCls(x):''}">${esc(x)}${k==='skills'?' '+skSel(x,'data-skcol="'+esc(x)+'"')+(x==='OOS'?'':' <label class="mut" style="font-size:11px;cursor:pointer;white-space:nowrap" title="People with this skill appear on the Emergency work availability report"><input type="checkbox" data-skemg="'+esc(x)+'"'+((cfgGet().skemg||{})[x]?' checked':'')+'> Emergency</label>'):''}${k==='skills'&&x==='OOS'?' <span title="Used by the app to mark people out of service">🔒</span>':` <button class="ico" data-lrm="${k}:${i}" aria-label="Remove ${esc(x)}">✕</button>`}</span>`).join('')}</div>
-   <div class="cmf" style="margin-top:8px"><input id="ln-${k}" maxlength="40" placeholder="Add to this list…" data-lenter="${k}"><button class="btn sm pri" data-ladd="${k}">Add</button></div></div></div>`}).join('')}
+   <div class="cmf" style="margin-top:8px"><input id="ln-${k}" maxlength="40" placeholder="Add to this list…" data-lenter="${k}"><button class="btn sm pri" data-ladd="${k}">Add</button></div></div></div>`}).join('')+sOffSkills(C)}
+function sOffSkills(C){const offs=[...S.offices].sort((x,y)=>String(x.tag||x.name).localeCompare(String(y.tag||y.name),undefined,{numeric:true,sensitivity:'base'}));if(!offs.length)return'';const cur=offs.find(o=>o.id===U.skoff)||offs[0],lst=C.offskills[cur.id],use=Array.isArray(lst)?lst:C.lists.skills;
+  return `<div class="box" style="margin-bottom:12px"><h4>Skills used by each office</h4><div style="padding:10px"><p class="mut" style="font-size:12px;margin:0 0 8px">Pick which skills each office uses. Only those skills show in that office's filters and "+" menu. An office with every skill ticked simply follows the full list above, including skills you add later.</p>
+   <div class="sset"><label for="skoff">Office</label><select id="skoff">${offs.map(o=>`<option value="${esc(o.id)}"${o.id===cur.id?' selected':''}>${esc(o.tag||o.name)}${Array.isArray(C.offskills[o.id])?' \u2022 custom':''}</option>`).join('')}</select></div>
+   <div style="display:flex;gap:6px;margin:8px 0"><button class="btn sm" data-osall="1">All</button><button class="btn sm" data-osall="0">None</button></div>
+   <div class="checks">${C.lists.skills.map(x=>`<label><input type="checkbox" data-oskill="${esc(x)}"${use.includes(x)?' checked':''}> ${esc(x)}</label>`).join('')}</div></div></div>`}
 const CFTYPES=[['text','Text'],['number','Number'],['date','Date'],['yesno','Yes / No'],['choice','Pick from a list']];
 function sFields(C){const c=U.fcoll||'vehicles',fs=C.fields[c]||[];
   return `<p class="mut" style="font-size:12px">Add your own columns. They appear in the table, the edit window and reports. Up to 8 per tab. Removing a field hides it; the values already entered stay saved.</p>
@@ -1017,7 +1024,8 @@ function sDef(C){return `<p class="mut" style="font-size:12px">Which section ope
    <div class="box" style="margin-top:12px"><h4>Per office (used when someone picks that office)</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th>Office</th><th>Opens on</th></tr></thead><tbody>${S.offices.map(o=>`<tr><td>${tagOf(o.id)} ${esc(o.name)}</td><td><select data-odef="${esc(o.id)}" style="width:230px;max-width:100%"><option value="">Standard</option>${TABKEYS.filter(([k])=>tabOn(o,k)).map(([k])=>`<option value="${k}"${o.deftab===k?' selected':''}>${TABNAMES[k]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(U.page==='settings'&&t.dataset.skemg!==undefined){const C=cfgGet();saveCfg({skemg:{...C.skemg,[t.dataset.skemg]:t.checked}});return}if(U.page!=='settings'||t.dataset.skcol===undefined)return;const C=cfgGet();saveCfg({skcol:{...C.skcol,[t.dataset.skcol]:t.value}})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='settings')return;const d=b.dataset,C=cfgGet();
-  if(d.stab){U.stab=d.stab;render()}
+  if(d.osall!==undefined){const oid=U.skoff||S.offices[0].id;setOffSkills(oid,d.osall==='1'?[...C.lists.skills]:[])}
+  else if(d.stab){U.stab=d.stab;render()}
   else if(d.radd){if(!perm('roles'))return;const nm=($('#rn-name').value||'').trim(),bs=$('#rn-base').value;if(!nm){toast('Give the role a name');return}if(C.roles.some(r=>r.name.toLowerCase()===nm.toLowerCase())){toast('A role with that name already exists');return}saveCfg({roles:[...C.roles.filter(r=>!r.locked),{key:'c-'+uid(),name:nm,base:bs,perms:bs==='viewer'?{}:{add:true,edit:true,del:true}}]})}
   else if(d.rdel){if(!perm('roles'))return;const r=C.roles.find(x=>x.key===d.rdel);if(!r||!confirm(`Remove the role "${r.name}"? People on it fall back to the standard role for their access level until you change them.`))return;saveCfg({roles:C.roles.filter(x=>!x.locked&&x.key!==d.rdel)})}
   else if(d.cfsave){const g=id=>Math.round(+$(id).value);const v={inspDays:g('#cf-insp'),docDays:g('#cf-doc'),onboard:g('#cf-onb'),certWarn:g('#cf-cw'),certUrg:g('#cf-cu')};if(v.certUrg>v.certWarn){toast('Urgent days must be the same as or fewer than the warning days');return}if(Object.values(v).some(x=>!(x>=1&&x<=365))){toast('Enter whole numbers from 1 to 365');return}saveCfg({ctl:v});toast('Saved')}
@@ -1047,12 +1055,12 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
   el.style.cssText='position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:10px;width:250px;max-height:70vh;overflow:auto';
   const draw=()=>{const cur=(S.people.find(x=>x.id===id)||p).skills||[];
     el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(p.name)} — skills</div>
-    <div style="display:flex;flex-direction:column;gap:2px">${[...skillList(),...cur.filter(x=>!skillList().includes(x))].map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:2px">${(()=>{const po=(S.people.find(x=>x.id===id)||p).office,base=skillsFor(po);return [...base,...cur.filter(x=>!base.includes(x))]})().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
     <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
-    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&perm('settings')){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
-      const ex=skillList().find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
+    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!SKILLS.some(x=>x.toLowerCase()===v.toLowerCase())&&perm('settings')){const c=cfgGet(),po=(S.people.find(x=>x.id===id)||p).office,os={...c.offskills};if(Array.isArray(os[po]))os[po]=[...os[po],v];saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]},offskills:os})}
+      const ex=SKILLS.find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
     $('#skaddnew').onclick=add;$('#sknew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}};
   const toggle=(sk,on)=>{const row=S.people.find(x=>x.id===id);if(!row)return;const set=new Set(row.skills||[]);on?set.add(sk):set.delete(sk);
     const ok=put('people',{...row,skills:[...set]},'edit','Skills: '+(on?'added ':'removed ')+sk);
