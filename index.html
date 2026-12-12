@@ -523,7 +523,7 @@ const isEmg=p=>{const m=cfgGet().skemg||{};return !(p.skills||[]).includes('OOS'
 const emgSk=p=>{const m=cfgGet().skemg||{};return(p.skills||[]).filter(x=>m[x])};
 const skCls=l=>{const m=cfgGet().skcol||{};return m[l]??SKCOL[l]??(String(l).startsWith('LOA')?'c-bad':'')};
 const skSel=(l,attr)=>`<select ${attr} title="Color" style="padding:2px 4px;font-size:12px">${SKPAL.map(([v,n])=>`<option value="${v}"${skCls(l)===v?' selected':''}>${n}</option>`).join('')}</select>`;
-const skillList=()=>[...SKILLS,...new Set(S.people.flatMap(p=>p.skills||[]).filter(x=>!SKILLS.includes(x)))];
+const skillList=()=>[...SKILLS];
 const REGIONS=[],REGSEL=[''];
 const regOf=oid=>{const o=S.offices.find(x=>x.id===oid);return o&&REGIONS.includes(o.region)?o.region:''};
 const inOff=oid=>U.office==='all'||U.office===oid||(String(U.office).startsWith('r:')&&regOf(oid)===String(U.office).slice(2));
@@ -617,7 +617,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.35',APP_D='Dec 11, 2026';
+const APP_V='1.36',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -1047,7 +1047,7 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
   el.style.cssText='position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:10px;width:250px;max-height:70vh;overflow:auto';
   const draw=()=>{const cur=(S.people.find(x=>x.id===id)||p).skills||[];
     el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(p.name)} — skills</div>
-    <div style="display:flex;flex-direction:column;gap:2px">${skillList().map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:2px">${[...skillList(),...cur.filter(x=>!skillList().includes(x))].map(l=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer"><input type="checkbox" data-sk="${esc(l)}" ${cur.includes(l)?'checked':''}><span class="chip ${skCls(l)}">${esc(l)}</span></label>`).join('')}</div>
     <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
