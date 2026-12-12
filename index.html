@@ -197,15 +197,34 @@ const CFGDEF={ctl:{inspDays:60,docDays:30,onboard:90,certWarn:30,certUrg:14},
   perms:{om:{add:true,edit:true,del:true},dispatcher:{add:true,edit:true,del:true}},deftab:'sched'};
 let _cfg=null,CF={inspDays:60,docDays:30,onboard:90,certWarn:30,certUrg:14};
 function cfgGet(){if(_cfg)return _cfg;const c=SET.cfg||{},P=c.perms||{};
-  return _cfg={ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},skemg:c.skemg||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
+  const LP=c.perms||{},saved=Array.isArray(c.roles)?c.roles:[];
+  const roles=ROLES0.map(d=>{const o=saved.find(x=>x.key===d.key)||{};const legacy=(d.key==='om'||d.key==='dispatcher')&&LP[d.key]?Object.fromEntries(['add','edit','del'].map(a=>[a,LP[d.key][a]!==false])):{};
+    return d.locked?{...d}:{...d,name:o.name||d.name,perms:{...d.perms,...legacy,...(o.perms||{})}}}).concat(saved.filter(x=>x.key&&!ROLES0.some(d=>d.key===x.key)).map(x=>({key:x.key,name:x.name||'Role',base:x.base||'om',perms:x.perms||{}})));
+  return _cfg={roles,uroles:c.uroles||{},ctl:{...CFGDEF.ctl,...c.ctl},lists:{...CFGDEF.lists,...c.lists},skcol:c.skcol||{},skemg:c.skemg||{},fields:c.fields||{},hide:c.hide||{},perms:{om:{...CFGDEF.perms.om,...P.om},dispatcher:{...CFGDEF.perms.dispatcher,...P.dispatcher}},deftab:c.deftab||'sched'}}
 function applyCfg(){_cfg=null;const c=cfgGet();CF=c.ctl;[[SKILLS,c.lists.skills],[CERTS,c.lists.certs],[EQCATS,c.lists.eqcats],[INVTYPES,c.lists.invtypes],[SUPROLES,c.lists.superroles],[REGIONS,c.lists.regions||[]],[REGSEL,['',...(c.lists.regions||[])]]].forEach(([a,b])=>a.splice(0,a.length,...b))}
-const can=a=>{if(!ME)return false;if(ME.role==='admin')return true;if(ME.role==='viewer')return false;return (cfgGet().perms[ME.role]||{})[a]!==false};
-const canSee=f=>{if(!ME)return false;if(ME.role==='admin')return true;return !((cfgGet().hide[f]||[]).includes(ME.role))};
+const PERMDEFS=[['add','Add records',0],['edit','Change records',0],['del','Delete records',0],['bonus','Mark bonuses paid',0],['timeoff','Edit time off on the Calendar and import it',0],['imports','Import from Roads',0],['activity','Activity Report and record history',1],['offices','Add offices and change office setup (regions, sections, title)',1],['settings','Open Settings',1],['users','Manage Users (invite, change roles and offices)',1],['roles','Change roles and permissions',1]];
+const ADMINONLY=PERMDEFS.filter(p=>p[2]).map(p=>p[0]);
+const BASES=[['admin','Sees every office'],['om','Only the offices assigned to them'],['dispatcher','Only the offices assigned to them (dispatch)'],['viewer','Read-only, assigned offices']];
+const mkp=(...k)=>Object.fromEntries(k.map(x=>[x,true]));
+const ROLES0=[{key:'appadmin',name:'App Admin',base:'admin',locked:1,perms:mkp(...PERMDEFS.map(p=>p[0]))},
+ {key:'sysadmin',name:'System Admin',base:'admin',perms:mkp('add','edit','del','bonus','timeoff','imports','activity','offices','settings','users')},
+ {key:'director',name:'Director',base:'om',perms:mkp('add','edit','del','bonus','timeoff')},
+ {key:'regional',name:'Regional',base:'om',perms:mkp('add','edit','del','bonus','timeoff')},
+ {key:'om',name:'Ops Manager',base:'om',perms:mkp('add','edit','del','bonus','timeoff')},
+ {key:'dispatcher',name:'Dispatch',base:'dispatcher',perms:mkp('add','edit','del')},
+ {key:'viewer',name:'Viewer (read-only)',base:'viewer',perms:{}}];
+const roleDef=k=>cfgGet().roles.find(r=>r.key===k);
+const BASEKEY={admin:'appadmin',om:'om',dispatcher:'dispatcher',viewer:'viewer'};
+function userRk(p){const C=cfgGet(),d=C.roles.find(r=>r.key===C.uroles[String(p.email||'').toLowerCase()]);return d&&d.base===p.role&&!(d.key==='appadmin'&&p.role!=='admin')?d.key:(BASEKEY[p.role]||'viewer')}
+const roleName=p=>p.role==='pending'?'Pending':((roleDef(userRk(p))||{}).name||p.role);
+const perm=k=>{if(!ME)return false;if(ME.rk==='appadmin')return true;if(ME.role==='viewer')return false;if(ADMINONLY.includes(k)&&ME.role!=='admin')return false;const d=roleDef(ME.rk);return !!(d&&d.perms[k])};
+const can=a=>perm(a);
+const canSee=f=>{if(!ME)return false;if(ME.rk==='appadmin')return true;return !((cfgGet().hide[f]||[]).includes(ME.rk))};
 const HIDEABLE=[['phone','Phone number','Phone Number'],['imei','IMEI','IMEI'],['serial','Phone serial number','Serial #'],['note','Notes','Notes'],['fuel','Fuel PIN','Fuel PIN'],['fob','Key fob','Key Fob']];
 const CFCOLL=[['vehicles','Vehicles'],['people','Personnel'],['crews','Crews'],['inventory','Inventory items'],['gsf','GSF units']];
 const cfTypes={text:'',number:'num',date:'date',yesno:'bool'};
 const cfFields=c=>cfgGet().fields[c]||[];
-function fieldsOf(c){const base=SCHEMA[c].f.filter(([k])=>!(c==='people'&&HIDEABLE.some(h=>h[0]===k)&&!canSee(k)));
+function fieldsOf(c){const base=SCHEMA[c].f.filter(([k])=>!(c==='people'&&HIDEABLE.some(h=>h[0]===k)&&!canSee(k))&&!(c==='offices'&&k==='region'&&!perm('offices')));
   return base.concat(cfFields(c).map(f=>['x_'+f.key,f.label,f.type==='choice'?['',...(f.options||[])]:cfTypes[f.type]||'']))}
 const cfVal=(f,v)=>f.type==='yesno'?(v?'Yes':'No'):(v??'');
 /* custom columns + hidden columns are applied to the finished tables */
@@ -217,7 +236,7 @@ function applyCustomCols(){const colls={sched:['crews'],veh:['vehicles'],pers:['
       fs.forEach(f=>{const k='x_'+f.key,v=rec[k],td=document.createElement('td');
         td.innerHTML=f.type==='yesno'?tg(c,id,k,!!v,'yn'):f.type==='date'?`<input type="date" data-ch="1" data-c="${c}" data-i="${esc(id)}" data-f="${k}" value="${esc(v||'')}" aria-label="${esc(f.label)}">`:f.type==='choice'?sel(c,id,k,v||'',['',...(f.options||[])]):ed(c,id,k,v==null?'':String(v),{t:f.type==='number'?'num':'text'});
         r.insertBefore(td,bt)})})})}
-function applyHidden(){if(U.tab!=='pers'||isAdmin())return;const t=$('#pane table');if(!t||!t.tHead)return;
+function applyHidden(){if(U.tab!=='pers'||(ME&&ME.rk==='appadmin'))return;const t=$('#pane table');if(!t||!t.tHead)return;
   HIDEABLE.filter(h=>!canSee(h[0])).forEach(([k,l,hd])=>{const i=[...t.tHead.rows[0].cells].findIndex(c=>c.textContent.trim()===hd);if(i<0)return;[...t.rows].forEach(r=>{if(r.cells[i])r.cells[i].remove()})})}
 /* ---------- saved views ---------- */
 const svKey=()=>'views:'+ME.id;
@@ -351,7 +370,7 @@ const BON=[30,60,90],BONWIN=150;
 function bonusList(){const t=TODAY();return S.people.filter(p=>p.start).map(p=>{const d0=new Date(p.start+'T12:00:00'),days=Math.floor((t-d0)/864e5);
   const ms=BON.map(n=>{const dt=new Date(d0.getTime()+n*864e5),paid=(p.bpaid||{})[n];return{n,dt,paid,left:n-days,st:paid?'paid':days>=n?'due':n-days<=14?'soon':'later'}});return{p,days,ms}}).filter(r=>r.days>=0&&r.days<=BONWIN&&allowed(r.p.office))}
 const bonTxt=m=>m.st==='paid'?'Paid '+m.paid:m.st==='due'?(m.left===0?'Due today':'Due ('+(-m.left)+' days ago)'):m.st==='soon'?'In '+m.left+' days':'Day '+m.n+' on '+(m.dt.getMonth()+1)+'/'+m.dt.getDate()+'/'+m.dt.getFullYear();
-function openBonus(){let f=U.bf||'due';const canMark=ME&&(isAdmin()||ME.role==='om');
+function openBonus(){let f=U.bf||'due';const canMark=perm('bonus');
   const draw=()=>{let L=bonusList().filter(r=>inOff(r.p.office));
     const has=k=>r=>r.ms.some(m=>k==='due'?m.st==='due':k==='soon'?m.st==='soon':k==='paid'?m.st==='paid':true);
     const cnt=k=>L.filter(has(k)).length;L=L.filter(has(f));
@@ -407,7 +426,7 @@ function subscribe(){if(channel)sb.removeChannel(channel);
 let refreshing=false;
 async function refreshData(){if(refreshing||!sb||!ME)return;refreshing=true;const b=$('#bref');if(b)b.classList.add('spin');
   try{const {data:{session}}=await sb.auth.getSession();if(!session){ME=null;renderLogin('Your session ended. Please sign in again.');return}
-    await loadAll();applyCfg();await loadComments();const y=window.scrollY;if(U.page==='tracker')render();else render();window.scrollTo(0,y);toast('Up to date')}
+    await loadAll();applyCfg();ME.rk=userRk(ME);await loadComments();const y=window.scrollY;if(U.page==='tracker')render();else render();window.scrollTo(0,y);toast('Up to date')}
   catch(e){toast('Could not refresh: '+(e.message||e))}finally{refreshing=false;const b2=$('#bref');if(b2)b2.classList.remove('spin')}}
 let rt=null;function softRender(){clearTimeout(rt);const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.id!=='qs'&&!a.closest('.ov')){rt=setTimeout(softRender,1500);return}if(a&&a.closest&&a.closest('.ov'))return;render()}
 function put(c,row,action,detail){
@@ -463,7 +482,7 @@ const clientOpts=cur=>{const all=[...new Set([...(cfgGet().lists.clients||[]),..
 const vehOpts=(office,cur)=>{const u=S.vehicles.filter(v=>v.office===office).map(v=>v.unit).filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   const o=[['','— none —'],...u.map(x=>[x,x])];if(cur&&!u.includes(cur))o.push([cur,cur+' (not in this office)']);return o};
 const addClient=()=>{const v=(prompt('New preferred client name:')||'').trim();if(!v)return '';const ex=clientOpts('').map(o=>o[0]).find(x=>x.toLowerCase()===v.toLowerCase());if(ex)return ex;
-  if(isAdmin()){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,clients:[...(c.lists.clients||[]),v]}})}return v};
+  if(perm('settings')){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,clients:[...(c.lists.clients||[]),v]}})}return v};
 const personOpts=(office,cur,skill)=>{const names=S.people.filter(p=>p.office===office&&!(p.skills||[]).includes('OOS')&&(!skill||(p.skills||[]).includes(skill))).map(p=>[p.name,p.name]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
   const o=[['','— none —'],...names];if(cur&&!names.some(n=>n[0]===cur))o.push([cur,cur+(skill&&S.people.some(p=>p.name===cur&&p.office===office)?' (not tagged '+skill+')':' (not in this office)')]);return o};
 const sel=(c,id,f,val,opts,cls='')=>`<select class="${cls}" data-ch="1" data-c="${c}" data-i="${esc(id)}" data-f="${f}">${opts.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
@@ -526,7 +545,7 @@ const DEFAULTS=c=>{const o=U.office!=='all'&&allowed(U.office)?U.office:(officeO
   if(c==='inventory')return{...b,item:'',type:'Paint',unit:'',onhand:0,reorder:'',notes:''};
   if(c==='offices')return{tag:'',name:'',title:'OM',om:'',email:'',ls:false};return b};
 function openEdit(c,id,pre){const sc=SCHEMA[c],fl=fieldsOf(c);if(ME&&ME.role==='viewer'&&!id){toast('This login is read-only');return}if(!id&&!can('add')){toast('Your role is not allowed to add records');return}const isNew=!id;const row=isNew?{id:(c[0]+'-'+uid()),...DEFAULTS(c),...(pre||{})}:{...find(c,id)};
-  const body=fl.map(([k,l,t,o])=>{let inp;const v=row[k];if(t==='tabs'&&!isAdmin())return'';
+  const body=fl.map(([k,l,t,o])=>{let inp;const v=row[k];if(t==='tabs'&&!perm('offices'))return'';
     if(t==='bool')inp=`<select name="${k}"><option value="1"${v?' selected':''}>Yes</option><option value="0"${v?'':' selected'}>No</option></select>`;
     else if(t==='office')inp=`<select name="${k}">${officeOpts().map(([i,n])=>`<option value="${i}"${i===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
     else if(Array.isArray(t))inp=`<select name="${k}">${t.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
@@ -539,10 +558,10 @@ function openEdit(c,id,pre){const sc=SCHEMA[c],fl=fieldsOf(c);if(ME&&ME.role==='
     else if(t==='area')inp=`<textarea name="${k}" rows="2">${esc(v)}</textarea>`;
     else inp=`<input name="${k}" type="${t==='num'?'number':t==='date'?'date':'text'}" value="${esc(v??'')}">`;
     return `<div class="f"><label>${l}</label>${inp}</div>`}).join('');
-  modal(`<h2>${isNew?'Add':'Edit'} ${sc.name.toLowerCase()}</h2><form id="ef">${body}<div class="ft">${isNew?'':(can('del')?'<button type="button" class="btn dng" id="edel">Delete</button>':'')+(isAdmin()&&HIST_OK?'<button type="button" class="btn" id="ehist">History</button>':'')+'<span class="sp"></span>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>${isNew||!CM_OK?'':`<div class="cmts"><h3>${ic('chat')} Notes thread</h3><div id="cml">${cmList(c,id)}</div>${ME.role==='viewer'?'':'<div class="cmf"><input id="cmi" placeholder="Add a note (e.g. waiting on a part)" maxlength="500"><button type="button" class="btn pri sm" id="cmp">Post</button></div>'}</div>`}`,'',()=>{wireExtras(c,id,row,isNew);
+  modal(`<h2>${isNew?'Add':'Edit'} ${sc.name.toLowerCase()}</h2><form id="ef">${body}<div class="ft">${isNew?'':(can('del')?'<button type="button" class="btn dng" id="edel">Delete</button>':'')+(perm('activity')&&HIST_OK?'<button type="button" class="btn" id="ehist">History</button>':'')+'<span class="sp"></span>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>${isNew||!CM_OK?'':`<div class="cmts"><h3>${ic('chat')} Notes thread</h3><div id="cml">${cmList(c,id)}</div>${ME.role==='viewer'?'':'<div class="cmf"><input id="cmi" placeholder="Add a note (e.g. waiting on a part)" maxlength="500"><button type="button" class="btn pri sm" id="cmp">Post</button></div>'}</div>`}`,'',()=>{wireExtras(c,id,row,isNew);
     $$('input[name=certs]',$('#ef')).forEach(cb=>cb.onchange=()=>{const r=$('.cxr[data-cx="'+cb.value+'"]');if(r)r.style.display=cb.checked?'flex':'none'});
     $('#ef').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const n={...row};
-      fl.forEach(([k,l,t])=>{if(t==='tabs'){if(isAdmin()){const a=fd.getAll(k);if(a.length)n[k]=a;else delete n[k]}return}if(t==='certexp'){const m={};(n.certs||[]).forEach(x=>{const v=fd.get('cx_'+x);if(v)m[x]=v});n[k]=m;return}if(t==='multi')n[k]=fd.getAll(k);else if(t==='bool')n[k]=fd.get(k)==='1';else if(t==='num'){const x=fd.get(k);n[k]=x===''?((k==='reorder'||k.startsWith('x_'))?'':0):+x}else n[k]=fd.get(k)??''});
+      fl.forEach(([k,l,t])=>{if(t==='tabs'){if(perm('offices')){const a=fd.getAll(k);if(a.length)n[k]=a;else delete n[k]}return}if(t==='certexp'){const m={};(n.certs||[]).forEach(x=>{const v=fd.get('cx_'+x);if(v)m[x]=v});n[k]=m;return}if(t==='multi')n[k]=fd.getAll(k);else if(t==='bool')n[k]=fd.get(k)==='1';else if(t==='num'){const x=fd.get(k);n[k]=x===''?((k==='reorder'||k.startsWith('x_'))?'':0):+x}else n[k]=fd.get(k)??''});
       if(c==='offices'&&isNew){n.id=(n.tag||uid()).toLowerCase().replace(/[^a-z0-9]+/g,'')||uid()}
       if(put(c,n,isNew?'add':'edit'))closeModal()};
     const d=$('#edel');if(d)d.onclick=()=>{if(confirm('Delete this record? You can undo it for a few seconds afterwards.')){del(c,id);closeModal()}}})}
@@ -581,16 +600,16 @@ function renderNewPassword(first,cancel){
 async function enter(user,fresh){window.__cv=(user.user_metadata&&user.user_metadata.cview)||'';if(fresh&&!(user.user_metadata&&user.user_metadata.pw_set)){renderNewPassword(true);return}const {data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(error||!prof){await sb.auth.signOut();renderLogin('Your profile could not be loaded. Ask an admin for help.');return}
   if(prof.role==='pending'){ME=null;renderPending();return}
-  ME={id:prof.id,name:prof.name||prof.email,role:prof.role,offices:prof.offices||[]};
+  ME={id:prof.id,name:prof.name||prof.email,role:prof.role,email:prof.email||'',offices:prof.offices||[]};
   try{await loadAll()}catch(e){shell(`<p style="color:var(--bad);font-size:13px">Could not load the tracker data: ${esc(e.message)}</p><button class="btn" id="so">Sign out</button>`);$('#so').onclick=lock;return}
-  applyCfg();await loadComments();await loadSnapshots();resetView();loadView();if(window.__cv)U.cview=window.__cv;snapshotToday();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
+  applyCfg();ME.rk=userRk(ME);await loadComments();await loadSnapshots();resetView();loadView();if(window.__cv)U.cview=window.__cv;snapshotToday();if(!isAdmin()&&ME.offices.length===1)U.office=ME.offices[0];
   subscribe();if(fresh)logSignin();startTimer();boot()}
 async function lock(){ME=null;resetView();clearInterval(tick);if(channel){sb.removeChannel(channel);channel=null}await sb.auth.signOut();renderLogin()}
 const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.26',APP_D='Dec 11, 2026';
+const APP_V='1.29',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -599,12 +618,12 @@ setInterval(checkVersion,5*60*1000);document.addEventListener('visibilitychange'
 function boot(){const cs=document.createElement('div');$('#root').innerHTML=`<div id="hdr"></div><div class="wrap"><div id="app"></div></div>`;renderHeader();render()}
 function renderHeader(){const h=$('#hdr');if(!h)return;const n=S.offices.filter(o=>allowed(o.id)).length;const qv=$('#qs')?$('#qs').value:U.q;
   h.innerHTML=`<div class="hdr"><div class="logo"><img src="logo-mark.png" alt="Right Traffic" width="34" height="34"></div><div><div style="display:flex;gap:8px;align-items:center"><span class="ttl">${esc(SET.title)}</span><span class="chip" style="background:var(--panel)">${esc(SET.company)}</span></div>
-   <div class="mut" style="font-size:11px"><b style="color:var(--text)">${n} Offices Combined</b> · Select an office below to filter or edit ${isAdmin()?`<button class="ico" id="et" title="Edit tracker title" aria-label="Edit tracker title">${ic('pencil')}</button>`:''}</div></div><span class="sp"></span>
+   <div class="mut" style="font-size:11px"><b style="color:var(--text)">${n} Offices Combined</b> · Select an office below to filter or edit ${perm('offices')?`<button class="ico" id="et" title="Edit tracker title" aria-label="Edit tracker title">${ic('pencil')}</button>`:''}</div></div><span class="sp"></span>
    <div class="srch">${ic('search')}<input id="qs" type="search" autocomplete="off" placeholder="Search crews, trucks, FRM#, staff..." value="${esc(qv)}"><button type="button" class="ico" id="bref" title="Refresh data (no page reload)" aria-label="Refresh data">${ic('refresh')}</button><div class="sres" id="sres" hidden></div></div><div class="hb"><button class="btn pri" id="binst" ${deferredInstall?'':'hidden'}>${ic('dl')} <span class="bl">Install app</span></button><button class="btn" id="bsum" title="Executive summary">${ic('chart')} <span class="bl">Summary</span></button><button class="btn" id="bcal" title="Availability calendar">${ic('cal')} <span class="bl">Calendar</span></button><button class="btn" id="brep" title="Reports">${ic('print')} <span class="bl">Reports</span></button>
    <div class="mnu"><button class="btn" id="bmenu" aria-haspopup="true" aria-expanded="false" title="More">${ic('menu')} <span class="bl">Menu</span></button><div class="mnul" id="mnul" role="menu" hidden>
-   <button role="menuitem" id="bimp" ${isAdmin()?'':'hidden'}>${ic('clip')}Import from Roads</button><button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bbon">${ic('cal')}Bonus Milestones</button><button role="menuitem" id="bact" ${isAdmin()?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${isAdmin()?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${isAdmin()?'':'hidden'}>${ic('gear')}Settings</button>
+   <button role="menuitem" id="bimp" ${perm('imports')?'':'hidden'}>${ic('clip')}Import from Roads</button><button role="menuitem" id="bdls" ${ME&&ME.role!=='viewer'?'':'hidden'}>${ic('clip')}DLS Fixer</button><button role="menuitem" id="bbon">${ic('cal')}Bonus Milestones</button><button role="menuitem" id="bact" ${perm('activity')?'':'hidden'}>${ic('clip')}Activity Report</button><button role="menuitem" id="bpin" ${perm('users')?'':'hidden'}>${ic('key')}Manage Users</button><button role="menuitem" id="bset" ${perm('settings')?'':'hidden'}>${ic('gear')}Settings</button>
    <hr><button role="menuitem" id="bcsv">${ic('dl')}Export this tab (CSV)</button><button role="menuitem" id="bpw">${ic('lock')}Change password</button><button role="menuitem" id="bth">${ic('sun')}Switch light / dark</button>
-   <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ROLE[ME?ME.role:'']||''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button><div class="mut" style="font-size:10.5px;padding:6px 12px;text-align:center">Version ${APP_V} \u00b7 ${APP_D}</div></div></div></div></div>`;
+   <hr><button role="menuitem" id="block" title="Signed in as ${esc(ME?ME.name:'')} (${ME?roleName(ME):''})">${ic('lock')}Sign out<small>${esc(ME?ME.name:'')}</small></button><div class="mut" style="font-size:10.5px;padding:6px 12px;text-align:center">Version ${APP_V} \u00b7 ${APP_D}</div></div></div></div></div>`;
   $('#qs').oninput=e=>{U.q=e.target.value;render();showResults()};$('#qs').onfocus=showResults;
   $('#qs').onkeydown=e=>{if(e.key==='Escape')hideResults();if(e.key==='Enter'){const f=$('#sres [data-sr]');if(f){e.preventDefault();goResult(f.dataset.sr.split('|')[0])}}};
   const mnu=$('#mnul'),mb=$('#bmenu');const shut=()=>{mnu.hidden=true;mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mnu.hidden;mnu.hidden=!o;mb.setAttribute('aria-expanded',String(o))};mnu.onclick=e=>{if(e.target.closest('button'))shut()};if(!window._mnuWired){window._mnuWired=1;document.addEventListener('click',e=>{const m=$('#mnul');if(m&&!m.hidden&&!e.target.closest('.mnu')){m.hidden=true;$('#bmenu').setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{const m=$('#mnul');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;$('#bmenu').focus()}})}
@@ -631,7 +650,7 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
   const pills=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 0">${regSel}<div class="offdd"><button type="button" class="pill on" data-offtoggle="1" aria-haspopup="listbox" aria-expanded="false" style="font-size:13.5px;padding:7px 14px">${curO?esc(curO.tag||curO.name):'All offices'}<b>${curO?cnt(curO.id):curR?regCnt(curR):vis.length}</b> <span aria-hidden="true">\u25be</span></button>
     <div class="offlist" id="offlist" hidden role="listbox"><input type="search" id="offq" placeholder="Find an office\u2026" aria-label="Find an office" autocomplete="off">
     <div class="offitems">${inReg.length>1||!curReg&&vis.length>1?`<button type="button" role="option" class="offi ${U.office===allKey?'on':''}" data-off="${esc(allKey)}" data-q="all offices"><span>All offices${curReg?' in '+esc(curReg):''}</span><b>${allN}</b></button>`:''}${inReg.map(offRow).join('')}</div>
-    ${isAdmin()?`<button type="button" class="offi" data-addoff="1" style="border-top:1px solid var(--line)"><span>${ic('plus')} Add office</span></button>`:''}</div></div></div>`;
+    ${perm('offices')?`<button type="button" class="offi" data-addoff="1" style="border-top:1px solid var(--line)"><span>${ic('plus')} Add office</span></button>`:''}</div></div></div>`;
   const scp=vis.filter(o=>inOff(o.id)),one1=U.office!=='all'&&scp.length===1?scp[0]:null;
   const sum=f=>scp.reduce((a,o)=>a+f(o),0),anyT=t=>scp.some(o=>tabOn(o,t));
   const cell=(l,v,cls)=>`<div class="${cls||(v===0||v==='0'||v==='0/0'?'z':'')}"><span>${l}</span><b>${v}</b></div>`;
@@ -770,7 +789,7 @@ async function openActivity(){let days=7,ef='all',aq='',ACTS=[];
       sb.from('daily_time').select('*').gte('day',cut.toISOString().slice(0,10)),sb.from('profiles').select('*').order('name')]);
     const acts=(a.data||[]).map(x=>({...x,ts:Date.parse(x.created_at)})),times=t.data||[],users=pf.data||[];
     const rows=users.filter(p=>p.role!=='pending').map(p=>{const s=acts.filter(x=>x.kind==='signin'&&x.user_id===p.id);const m=times.filter(x=>x.user_id===p.id).reduce((n,x)=>n+x.mins,0);
-      return `<li><span><b>${esc(p.name||p.email)}</b> <span class="mut">${ROLE[p.role]} · ${p.role==='admin'?'All offices':esc((p.offices||[]).map(OFFN).join(', '))}</span></span><span style="display:flex;gap:6px"><span class="mut">Last: ${s[0]?fmtDT(s[0].ts):'—'}</span><span class="chip">${s.length} sign-in${s.length===1?'':'s'}</span><span class="chip">${fmtMins(m)} on site</span></span></li>`}).join('');
+      return `<li><span><b>${esc(p.name||p.email)}</b> <span class="mut">${roleName(p)} · ${p.role==='admin'?'All offices':esc((p.offices||[]).map(OFFN).join(', '))}</span></span><span style="display:flex;gap:6px"><span class="mut">Last: ${s[0]?fmtDT(s[0].ts):'—'}</span><span class="chip">${s.length} sign-in${s.length===1?'':'s'}</span><span class="chip">${fmtMins(m)} on site</span></span></li>`}).join('');
     ACTS=acts.filter(x=>x.kind==='change');
     $('#abody').innerHTML=`<details open><summary class="asum">Sign-ins by employee</summary><ul class="act">${rows}</ul></details><details open style="margin-top:12px"><summary class="asum">Changes by item</summary><div id="chg"></div></details>`;chg();
     $$('[data-d]').forEach(b=>b.className='pill'+(+b.dataset.d===days?' on':''))};
@@ -780,22 +799,30 @@ async function openPins(){const {data,error}=await sb.from('profiles').select('*
   modal(`<div style="display:flex;justify-content:space-between"><h2>Manage Users</h2><button class="ico" data-close aria-label="Close">✕</button></div><p class="mut" style="font-size:12px">Invite people by email, then adjust their role and offices here any time. Choose Pending to cut off someone's access, or delete them in Supabase to remove the login entirely.</p><div style="margin-bottom:10px"><button class="btn pri" id="inv">${ic('plus')} Invite user</button> <button class="btn" id="tdg" title="Sends the daily alert email to you only, to check it is working">Send me a test alert email</button></div><ul class="act" id="pl">${list()}</ul>`,'w',()=>{
     $('#inv').onclick=inviteForm;$('#tdg').onclick=testDigest;$$('[data-pe]').forEach(b=>b.onclick=()=>userForm(users.find(p=>p.id===b.dataset.pe)))})}
 function inviteForm(){modal(`<h2>Invite user</h2><p class="mut" style="font-size:12px">They get an email with a link to choose their password. Until they do, they can't sign in.</p><form id="if"><div class="f"><label>Email</label><input name="email" type="email" required></div><div class="f"><label>Name</label><input name="name" required></div>
-   <div class="f"><label>Role</label><select name="role">${['om','dispatcher','viewer','admin'].map(k=>`<option value="${k}">${ROLE[k]}</option>`).join('')}</select></div>
-   <div class="f"><label>Offices</label><div class="checks">${S.offices.map(o=>`<label><input type="checkbox" name="off" value="${o.id}">${esc(o.tag)}</label>`).join('')}</div></div>
+   <div class="f"><label>Role</label><select name="role">${cfgGet().roles.filter(r=>r.key!=='appadmin'||ME.rk==='appadmin').map(r=>`<option value="${esc(r.key)}"${r.key==='om'?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>
+   <div class="f"><label>Offices</label>${offPick([])}</div>
    <p class="mut" style="font-size:11px">Admins see every office. Everyone else needs at least one office ticked.</p><div class="ft"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="isb">Send invitation</button></div></form>`,'',()=>{
-    $('#if').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),role=fd.get('role'),offices=fd.getAll('off');
+    $('#if').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),rkey=fd.get('role'),rd=roleDef(rkey)||{base:'viewer'},role=rd.base,offices=fd.getAll('off');
+      if(rkey==='appadmin'&&ME.rk!=='appadmin')return;
       if(role!=='admin'&&!offices.length){toast('Tick at least one office');return}
       $('#isb').disabled=true;$('#isb').textContent='Sending…';
       const {error}=await sb.functions.invoke('invite-user',{body:{email:fd.get('email'),name:fd.get('name'),role,offices,redirectTo:location.href.split('#')[0]}});
       if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch{}toast(m);$('#isb').disabled=false;$('#isb').textContent='Send invitation';return}
+      const em=String(fd.get('email')||'').trim().toLowerCase();if(BASEKEY[role]!==rkey){const C=cfgGet();saveCfgQuiet({uroles:{...C.uroles,[em]:rkey}})}
       toast('Invitation sent');closeModal();openPins()}})}
-function userForm(p){modal(`<h2>Edit user</h2><p class="mut" style="font-size:12px">${esc(p.email||'')}</p><form id="pf"><div class="f"><label>Name</label><input name="name" required value="${esc(p.name)}"></div><div class="f"><label>Role</label><select name="role">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===p.role?' selected':''}>${v}</option>`).join('')}</select></div>
-   <div class="f"><label>Offices</label><div class="checks">${S.offices.map(o=>`<label><input type="checkbox" name="off" value="${o.id}"${(p.offices||[]).includes(o.id)?' checked':''}>${esc(o.tag)}</label>`).join('')}</div></div>
+function offPick(sel){const grp=[...REGIONS.filter(r=>S.offices.some(o=>o.region===r)),''],box=o=>`<label><input type="checkbox" name="off" value="${o.id}"${sel.includes(o.id)?' checked':''}>${esc(o.tag)}</label>`;
+  const srt=a=>[...a].sort((x,y)=>String(x.tag||x.name).localeCompare(String(y.tag||y.name),undefined,{numeric:true,sensitivity:'base'}));
+  if(grp.length===1)return `<div class="checks">${srt(S.offices).map(box).join('')}</div>`;
+  return '<div>'+grp.map(r=>{const L=srt(S.offices.filter(o=>(r?o.region===r:!REGIONS.includes(o.region))));if(!L.length)return'';return `<div style="margin:0 0 8px"><div style="display:flex;gap:10px;align-items:center;font-size:12px;font-weight:700;margin-bottom:4px">${esc(r||'No region')}${r?` <button type="button" class="btn sm" data-regall="1">All</button> <button type="button" class="btn sm" data-regall="0">None</button>`:''}</div><div class="checks" data-regbox="1">${L.map(box).join('')}</div></div>`}).join('')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-regall]');if(!b)return;const bx=b.closest('div[style]').nextElementSibling;if(bx)bx.querySelectorAll('input[name=off]').forEach(i=>i.checked=b.dataset.regall==='1')});
+function userForm(p){if(p.role==='admin'&&userRk(p)==='appadmin'&&ME.rk!=='appadmin'){toast('Only an App Admin can change an App Admin');return}modal(`<h2>Edit user</h2><p class="mut" style="font-size:12px">${esc(p.email||'')}</p><form id="pf"><div class="f"><label>Name</label><input name="name" required value="${esc(p.name)}"></div><div class="f"><label>Role</label><select name="role">${cfgGet().roles.filter(r=>r.key!=='appadmin'||ME.rk==='appadmin').map(r=>`<option value="${esc(r.key)}"${r.key===(p.role==='pending'?'':userRk(p))?' selected':''}>${esc(r.name)}</option>`).join('')}<option value="pending"${p.role==='pending'?' selected':''}>Pending (no access)</option></select></div>
+   <div class="f"><label>Offices</label>${offPick(p.offices||[])}</div>
    ${'digest' in p?`<div class="f"><label>Alerts</label><label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" name="digest"${p.digest?' checked':''}> Email this person daily alerts (overdue inspections, expiring documents, low stock)</label></div>`:''}<p class="mut" style="font-size:11px">Admins see every office. Ops managers and dispatchers can change only the offices ticked. Viewers can look but not change anything.</p><div class="ft"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`,'',()=>{
-    $('#pf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const role=fd.get('role');
-      if(p.id===ME.id&&role!=='admin'&&!confirm('You are about to remove your own admin access. Continue?'))return;
+    $('#pf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const rkey=fd.get('role'),rd=roleDef(rkey),role=rkey==='pending'?'pending':(rd?rd.base:p.role);
+      if(rkey==='appadmin'&&ME.rk!=='appadmin')return;
+      if(p.id===ME.id&&rkey!==ME.rk&&!confirm('You are about to change your own role and may lose access. Continue?'))return;
       const upd={name:fd.get('name').trim(),role,offices:fd.getAll('off')};if('digest' in p)upd.digest=fd.get('digest')==='on';const {error}=await sb.from('profiles').update(upd).eq('id',p.id);
-      if(error){toast(error.message);return}closeModal();openPins()}})}
+      if(error){toast(error.message);return}if(rd){const C=cfgGet(),em=String(p.email||'').toLowerCase(),u={...C.uroles};if(BASEKEY[role]===rkey)delete u[em];else u[em]=rkey;saveCfgQuiet({uroles:u})}closeModal();openPins()}})}
 function tableCSV(t){const h=t.rows[0].cells;const skip=/^(Edit|Update Stock)$/.test(h[h.length-1].innerText.trim())?1:0;return [...t.rows].map(r=>[...r.cells].slice(0,r.cells.length-skip).map(c=>{const inp=c.querySelector('input[type=date]');const s=(inp?inp.value:(c.querySelector('select')?c.querySelector('select').selectedOptions[0].text:c.innerText)).replace(/\s+/g,' ').trim();return '"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\n')}
 function exportCSV(){const ts=$$('#pane table');if(!ts.length)return;const csv=ts.map(tableCSV).join('\n\n');const name=`pa-tracker-${U.tab}-${new Date().toISOString().slice(0,10)}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -925,8 +952,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='tm'){U.tm=t.v
 /* ---------- settings page ---------- */
 function saveCfg(patch){if(!isAdmin())return;SET.cfg={...(SET.cfg||{}),...patch};setSetting({cfg:SET.cfg});applyCfg();render()}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)||'field';
-const SETTABS=[['ctl','Alert rules'],['lists','Pick-lists'],['reg','Regions'],['fields','Custom fields'],['access','Access'],['def','Defaults']];
-function renderSettings(){const app=$('#app');if(!isAdmin()){U.page='tracker';render();return}const C=cfgGet(),st=U.stab||'ctl';
+const SETTABS=[['ctl','Alert rules'],['lists','Pick-lists'],['reg','Regions'],['fields','Custom fields'],['access','Roles & access'],['def','Defaults']];
+function renderSettings(){const app=$('#app');if(!perm('settings')){U.page='tracker';render();return}const C=cfgGet(),st=U.stab||'ctl';
   const body={ctl:sCtl,lists:sLists,reg:sRegions,fields:sFields,access:sAccess,def:sDef}[st](C);
   app.innerHTML=`<div class="sumh"><h2>Settings</h2><span class="mut" style="font-size:12px">Admin only. Changes save right away and apply to everyone.</span><span class="sp"></span><button class="btn" data-sumback="1">← Back to tracker</button></div>
    <div class="tabs">${SETTABS.map(([k,l])=>`<button class="tab ${st===k?'on':''}" data-stab="${k}">${l}</button>`).join('')}</div><div class="sbody">${body}</div><div style="height:50px"></div>`}
@@ -954,11 +981,15 @@ function sFields(C){const c=U.fcoll||'vehicles',fs=C.fields[c]||[];
    <div class="box" style="margin:10px 0"><h4>Current fields (${fs.length})</h4><div style="padding:8px 10px">${fs.length?fs.map((f,i)=>`<div class="cmf" style="margin:6px 0;align-items:center"><input data-flab="${i}" value="${esc(f.label)}" maxlength="30" aria-label="Field name"><span class="chip">${esc((CFTYPES.find(t=>t[0]===f.type)||[0,f.type])[1])}${f.type==='choice'?': '+esc((f.options||[]).join(', ')):''}</span><button class="btn sm dng" data-fdel="${i}">Remove</button></div>`).join(''):'<p class="mut" style="margin:6px 0;font-size:12px">None yet.</p>'}</div></div>
    ${fs.length>=8?'<p class="mut" style="font-size:12px">This tab has the maximum of 8 custom fields.</p>':`<div class="box"><h4>Add a field</h4><div style="padding:10px"><div class="sset"><label for="fl-l">Name</label><input id="fl-l" maxlength="30" placeholder="e.g. Fuel card #"></div><div class="sset"><label for="fl-t">Type</label><select id="fl-t">${CFTYPES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
    <div class="sset"><label for="fl-o">Choices<small>Only for "Pick from a list". Separate with commas.</small></label><input id="fl-o" placeholder="e.g. Good, Needs repair, Retired"></div><button class="btn pri" data-fadd="1">Add field</button></div></div>`}`}
-function sAccess(C){const roles=[['om','Ops Manager'],['dispatcher','Dispatcher']],acts=[['add','Add records'],['edit','Change records'],['del','Delete records']];
-  return `<p class="mut" style="font-size:12px">Admins can always do and see everything. Viewers can never change anything.</p>
-   <div class="box" style="margin-bottom:12px"><h4>What each role may do</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th></th>${roles.map(r=>`<th>${r[1]}</th>`).join('')}</tr></thead><tbody>${acts.map(([a,l])=>`<tr><td>${l}</td>${roles.map(([r])=>`<td><input type="checkbox" data-perm="${r}:${a}" aria-label="${l}"${C.perms[r][a]!==false?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-   <div class="box"><h4>Who can see sensitive columns (Personnel)</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th></th><th>Ops Manager</th><th>Dispatcher</th><th>Viewer</th></tr></thead><tbody>${HIDEABLE.map(([k,l])=>`<tr><td>${l}</td>${['om','dispatcher','viewer'].map(r=>`<td><input type="checkbox" data-hide="${k}:${r}" aria-label="${l}"${(C.hide[k]||[]).includes(r)?'':' checked'}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-   <p class="mut" style="font-size:11.5px;margin-top:10px">Note: these rules are enforced by the app's screens. They keep things out of sight and out of reach for normal use, but they are not a hard security wall against someone technical using their own login. Office access (who can see which office) is enforced by the database itself.</p>`}
+function sAccess(C){const R=C.roles,canR=perm('roles'),bn=b=>(BASES.find(x=>x[0]===b)||[0,b])[1];
+  const dis=(r,k,ao)=>r.locked||!canR||r.base==='viewer'||(ao&&r.base!=='admin');
+  const on=(r,k,ao)=>r.locked?true:(r.base==='viewer'||(ao&&r.base!=='admin'))?false:!!r.perms[k];
+  return `<p class="mut" style="font-size:12px">${canR?'Tick what each role may do. Changes save right away.':'You can look at roles here but your role cannot change them.'} The App Admin role always has everything. A role that works in assigned offices only can never reach the settings-type permissions, because those need the access of an administrator.</p>
+   <div class="box" style="margin-bottom:12px"><h4>Roles</h4><div style="padding:10px">${R.map(r=>`<div class="cmf" style="margin:6px 0;align-items:center;gap:8px"><input data-rname="${esc(r.key)}" value="${esc(r.name)}" maxlength="30" aria-label="Role name"${r.locked||!canR?' disabled':''} style="max-width:220px"><span class="mut" style="font-size:12px;flex:1">${r.locked?'Always full access':r.key.startsWith('c-')&&canR?`<select data-rbase="${esc(r.key)}">${BASES.map(([k,l])=>`<option value="${k}"${r.base===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(bn(r.base))}</span>${r.key.startsWith('c-')&&canR?`<button class="btn sm dng" data-rdel="${esc(r.key)}">Remove</button>`:''}</div>`).join('')}
+    ${canR?`<div class="cmf" style="margin-top:10px;gap:8px"><input id="rn-name" maxlength="30" placeholder="New role name (e.g. Safety Coordinator)"><select id="rn-base">${BASES.filter(x=>x[0]!=='dispatcher').map(([k,l])=>`<option value="${k}"${k==='om'?' selected':''}>${l}</option>`).join('')}</select><button class="btn sm pri" data-radd="1">Add role</button></div>`:''}</div></div>
+   <div class="box" style="margin-bottom:12px"><h4>What each role may do</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th></th>${R.map(r=>`<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${PERMDEFS.map(([k,l,ao])=>`<tr><td>${l}</td>${R.map(r=>`<td><input type="checkbox" data-rperm="${esc(r.key)}:${k}" aria-label="${esc(l)} for ${esc(r.name)}"${on(r,k,ao)?' checked':''}${dis(r,k,ao)?' disabled':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+   <div class="box"><h4>Who can see sensitive columns (Personnel)</h4><div class="tw" style="border:0"><table class="mx"><thead><tr><th></th>${R.filter(r=>!r.locked).map(r=>`<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${HIDEABLE.map(([k,l])=>`<tr><td>${l}</td>${R.filter(r=>!r.locked).map(r=>`<td><input type="checkbox" data-hide="${k}:${esc(r.key)}" aria-label="${esc(l)} for ${esc(r.name)}"${(C.hide[k]||[]).includes(r.key)?'':' checked'}${canR?'':' disabled'}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+   <p class="mut" style="font-size:11.5px;margin-top:10px">Note: these rules are enforced by the app's screens. They keep things out of sight and out of reach for normal use, but they are not a hard security wall against someone technical using their own login. Office access (who can see which office) and read-only logins are enforced by the database itself. A System Admin or any role that sees every office has full database access.</p>`}
 const TABNAMES=Object.fromEntries(TABKEYS.map(([k,l])=>[k,l.split(' (')[0]]));
 function sDef(C){return `<p class="mut" style="font-size:12px">Which section opens first. People who have used the app before reopen on whatever they last looked at.</p>
    <div class="sset"><label for="dt">Standard opening section</label><select id="dt">${TABKEYS.map(([k])=>`<option value="${k}"${C.deftab===k?' selected':''}>${TABNAMES[k]}</option>`).join('')}</select></div>
@@ -966,6 +997,8 @@ function sDef(C){return `<p class="mut" style="font-size:12px">Which section ope
 document.addEventListener('change',e=>{const t=e.target;if(U.page==='settings'&&t.dataset.skemg!==undefined){const C=cfgGet();saveCfg({skemg:{...C.skemg,[t.dataset.skemg]:t.checked}});return}if(U.page!=='settings'||t.dataset.skcol===undefined)return;const C=cfgGet();saveCfg({skcol:{...C.skcol,[t.dataset.skcol]:t.value}})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||U.page!=='settings')return;const d=b.dataset,C=cfgGet();
   if(d.stab){U.stab=d.stab;render()}
+  else if(d.radd){if(!perm('roles'))return;const nm=($('#rn-name').value||'').trim(),bs=$('#rn-base').value;if(!nm){toast('Give the role a name');return}if(C.roles.some(r=>r.name.toLowerCase()===nm.toLowerCase())){toast('A role with that name already exists');return}saveCfg({roles:[...C.roles.filter(r=>!r.locked),{key:'c-'+uid(),name:nm,base:bs,perms:bs==='viewer'?{}:{add:true,edit:true,del:true}}]})}
+  else if(d.rdel){if(!perm('roles'))return;const r=C.roles.find(x=>x.key===d.rdel);if(!r||!confirm(`Remove the role "${r.name}"? People on it fall back to the standard role for their access level until you change them.`))return;saveCfg({roles:C.roles.filter(x=>!x.locked&&x.key!==d.rdel)})}
   else if(d.cfsave){const g=id=>Math.round(+$(id).value);const v={inspDays:g('#cf-insp'),docDays:g('#cf-doc'),onboard:g('#cf-onb'),certWarn:g('#cf-cw'),certUrg:g('#cf-cu')};if(v.certUrg>v.certWarn){toast('Urgent days must be the same as or fewer than the warning days');return}if(Object.values(v).some(x=>!(x>=1&&x<=365))){toast('Enter whole numbers from 1 to 365');return}saveCfg({ctl:v});toast('Saved')}
   else if(d.cfreset){saveCfg({ctl:{...CFGDEF.ctl}});toast('Back to the standard rules')}
   else if(d.ladd){const k=d.ladd,v=$('#ln-'+k).value.trim();if(!v)return;if(C.lists[k].some(x=>x.toLowerCase()===v.toLowerCase())){toast('That is already on the list');return}saveCfg({lists:{...C.lists,[k]:[...C.lists[k],v]}})}
@@ -976,7 +1009,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 document.addEventListener('change',e=>{const t=e.target;if(U.page!=='settings')return;const C=cfgGet();
   if(t.id==='fc'){U.fcoll=t.value;render()}
   else if(t.dataset.flab!==undefined){const c=U.fcoll||'vehicles',cur=(C.fields[c]||[]).map((f,i)=>i===+t.dataset.flab?{...f,label:t.value.trim()||f.label}:f);saveCfg({fields:{...C.fields,[c]:cur}})}
-  else if(t.dataset.perm){const [r,a]=t.dataset.perm.split(':');saveCfg({perms:{...C.perms,[r]:{...C.perms[r],[a]:t.checked}}})}
+  else if(t.dataset.rperm){if(!perm('roles'))return;const [rk,pk]=t.dataset.rperm.split(':');saveCfg({roles:C.roles.filter(r=>!r.locked).map(r=>r.key===rk?{...r,perms:{...r.perms,[pk]:t.checked}}:r)})}
+  else if(t.dataset.rname!==undefined){if(!perm('roles'))return;const v=t.value.trim();if(!v){render();return}saveCfg({roles:C.roles.filter(r=>!r.locked).map(r=>r.key===t.dataset.rname?{...r,name:v}:r)})}
+  else if(t.dataset.rbase!==undefined){if(!perm('roles'))return;saveCfg({roles:C.roles.filter(r=>!r.locked).map(r=>r.key===t.dataset.rbase?{...r,base:t.value}:r)})}
   else if(t.dataset.hide){const [f,r]=t.dataset.hide.split(':'),cur=new Set(C.hide[f]||[]);if(t.checked)cur.delete(r);else cur.add(r);saveCfg({hide:{...C.hide,[f]:[...cur]}})}
   else if(t.id==='dt'){saveCfg({deftab:t.value})}
   else if(t.dataset.oreg!==undefined){const o=S.offices.find(x=>x.id===t.dataset.oreg);if(!o)return;const n={...o};if(t.value)n.region=t.value;else delete n.region;put('offices',n,'edit',(o.name||o.tag||'')+' region')}
@@ -995,7 +1030,7 @@ function skPop(id,btn){const old=$('#skpop');if(old){const same=old.dataset.pid=
     <div class="cmf" style="margin-top:8px;display:flex;gap:6px"><input id="sknew" maxlength="40" placeholder="New skill…" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="skaddnew">Add</button></div>
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-sk]').forEach(cb=>cb.onchange=()=>toggle(cb.dataset.sk,cb.checked));
-    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&isAdmin()){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
+    const add=()=>{const v=($('#sknew').value||'').trim();if(!v)return;if(!skillList().some(x=>x.toLowerCase()===v.toLowerCase())&&perm('settings')){const c=cfgGet();saveCfgQuiet({lists:{...c.lists,skills:[...c.lists.skills,v]}})}
       const ex=skillList().find(x=>x.toLowerCase()===v.toLowerCase())||v;toggle(ex,true)};
     $('#skaddnew').onclick=add;$('#sknew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}};
   const toggle=(sk,on)=>{const row=S.people.find(x=>x.id===id);if(!row)return;const set=new Set(row.skills||[]);on?set.add(sk):set.delete(sk);
@@ -1014,7 +1049,7 @@ function certPop(id,btn){const old=$('#cpop');if(old){const same=old.dataset.pid
     el.innerHTML=`<div style="font-weight:700;font-size:13px;margin-bottom:6px">${esc(r.name)} \u2014 certifications</div>
     <div style="display:flex;flex-direction:column;gap:4px">${CERTS.map(c=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer;flex:1;min-width:0"><input type="checkbox" data-ck="${esc(c)}" ${has.includes(c)?'checked':''}><span class="chip c-acc">${esc(c)}</span></label>${has.includes(c)?`<input type="date" data-cd="${esc(c)}" value="${esc(ex[c]||'')}" title="Expiration date" aria-label="${esc(c)} expiration date" style="width:140px">`:''}</div>`).join('')}</div>
     <div class="mut" style="font-size:11px;margin-top:6px">Tick a certification, then enter the date it expires (leave blank if it does not expire).</div>
-    ${isAdmin()?`<div style="margin-top:8px;display:flex;gap:6px"><input id="cnew" maxlength="40" placeholder="New certification\u2026" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="cadd">Add</button></div>`:''}
+    ${perm('settings')?`<div style="margin-top:8px;display:flex;gap:6px"><input id="cnew" maxlength="40" placeholder="New certification\u2026" style="flex:1;min-width:0"><button type="button" class="btn sm pri" id="cadd">Add</button></div>`:''}
     <div class="mut" style="font-size:11px;margin-top:4px">Changes save right away.</div>`;
     el.querySelectorAll('input[data-ck]').forEach(cb=>cb.onchange=()=>save(cb.dataset.ck,cb.checked,null));
     el.querySelectorAll('input[data-cd]').forEach(i=>i.onchange=()=>save(i.dataset.cd,true,i.value));
@@ -1037,7 +1072,7 @@ function moveToEq(c,id){const r=find(c,id);if(!r)return;if(ME&&ME.role==='viewer
   modal(`<h2>Move</h2><p class="mut" style="margin:0 0 10px;font-size:12px">${esc(OFFN(r.office))} \u00b7 <b>${esc(nameOf)}</b> will be removed from ${from} and added to the place you pick below. You can undo right after.</p>
     <div class="f"><label>Move to</label><select id="mvt"><option value="equipment">Field Equipment</option>${c!=='gsf'?'<option value="gsf">GSF</option>':''}</select></div>
     <div class="f" id="mvsw" hidden><label>GSF type</label><select id="mvsub"><option value="">GSF unit</option><option value="Base Station">Base station (not counted in GSF sets)</option></select></div>
-   <div class="f" id="mvcw"><label>Category</label><select id="mvc">${EQCATS.map(x=>`<option${x===guess?' selected':''}>${esc(x)}</option>`).join('')}${isAdmin()?'<option value="__new__">+ New category\u2026</option>':''}</select></div>
+   <div class="f" id="mvcw"><label>Category</label><select id="mvc">${EQCATS.map(x=>`<option${x===guess?' selected':''}>${esc(x)}</option>`).join('')}${perm('settings')?'<option value="__new__">+ New category\u2026</option>':''}</select></div>
    <div class="f" id="mvnw" hidden><label>New category</label><input id="mvn" maxlength="40" placeholder="e.g. Light Tree"></div>
    <div class="f"><label>Status</label><select id="mvs">${['Operable','OOS','Assigned','Unassigned'].map(x=>`<option${x===status?' selected':''}>${x}</option>`).join('')}</select></div>
    <div class="f"><label>Details</label><input id="mvd" value="${esc(details)}"></div>
@@ -1079,7 +1114,7 @@ function renderCal(){const app=$('#app'),C=calData(),first=(C.cells[0].dt.getDay
     <span class="cn off">Time off</span><span class="cn loa">Leave (LOA)</span><span class="cn wk">Weekly day off</span></div>
   <div class="calg">${DAYS.map(d=>`<div class="calh">${d}</div>`).join('')}${lead}${C.cells.map(cellH).join('')}</div>
   <p class="mut" style="font-size:12px;margin-top:8px">Click a day to see everyone who is off and to add time off. Weekly days off come from each person's Available Days on the Personnel tab. People tagged OOS are not shown here.</p><div style="height:40px"></div>`}
-const canTimeOff=()=>!!ME&&(ME.role==='admin'||ME.role==='om');
+const canTimeOff=()=>perm('timeoff');
 function calDay(iso){window.__calIso=iso;const C=calData(),dt=parseD(iso),c=C.cells.find(x=>x.iso===iso);if(!c)return;const canEdit=canTimeOff();
   const rows=c.list.map(x=>`<div class="li" style="cursor:default">${C.oid==='all'?tagOf(x.p.office):''}<div class="g"><b>${esc(x.p.name)}</b><small>${x.all.map(r=>esc(r.t)).join(' · ')}</small></div><span class="cn ${x.top.k}">${x.top.k==='off'?'Time off':x.top.k==='loa'?'LOA':'Weekly'}</span>${canEdit&&x.all.some(r=>r.k==='off')?x.all.filter(r=>r.k==='off').map(r=>`<button class="btn sm" data-caldel="${esc(x.p.id)}|${r.o.from}|${r.o.to||r.o.from}" title="Remove this time off (${r.o.from}${r.o.to&&r.o.to!==r.o.from?' to '+r.o.to:''})">Remove</button>`).join(''):''}</div>`).join('')||'<p class="mut">Everyone is available.</p>';
   const opts=C.ppl.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${C.oid==='all'?' ('+esc(OFFN(p.office))+')':''}</option>`).join('');
@@ -1178,7 +1213,7 @@ function roadsEmp(tbl,hi,opt){const om=opt.om;const H=tbl[hi].map(rhead),ix=k=>H
     const rec={id:'p-'+uid(),office:o&&o.id,name,skills,start:opt.useCreated&&/^\d{4}-\d{2}-\d{2}$/.test(created)?created:'',certs:[],days:[],cp:false,phone:g(r,'mobilephone'),imei:'',serial:'',fuel:'',fob:'',note:lt||''};
     const dup=o&&S.people.some(x=>x.office===o.id&&rnorm(x.name)===rnorm(name));
     out.push({coll:'people',rec,label:name,kind:'Employee',sub:skills.join(', ')+(lt?' · '+lt:''),state:!o?'nooffice':dup?'exists':'new',disp:g(r,'dispatching')})});return out}
-function roadsImport(){if(!isAdmin()){toast('Only an admin can import');return}
+function roadsImport(){if(!perm('imports')){toast('Your role cannot import');return}
   modal(`<div style="display:flex;justify-content:space-between"><h2>Import from Roads</h2><button class="ico" data-close aria-label="Close">✕</button></div><p class="mut" style="margin:0 0 8px;font-size:12px">Export an <b>Equipment Search</b> or <b>Employee Search</b> from Roads (Excel or CSV) and choose it here. The app sees which one it is. Nothing is added until you review it and click Import. Items that already exist in the same office are skipped.</p><input type="file" id="rif" accept=".csv,.xlsx"><div id="rib" style="margin-top:10px"></div>`,'wx',o=>{
     $('#rif',o).onchange=async e=>{const f=e.target.files[0];if(!f)return;const body=$('#rib',o);body.textContent='Reading…';let tbl;
       try{tbl=await readTable(f)}catch(err){body.textContent='Could not read that file: '+(err.message||err);return}
@@ -1247,7 +1282,7 @@ function dlsRevHTML(){let h='';
   (DL.rev||[]).forEach((v,vi)=>{const keep=v.rows.filter(r=>r.keep).length,sk=v.skipped||{};
     h+=`<div class="box" style="margin:10px 0"><h4>${esc(v.name)} <span class="mut" style="font-weight:400;font-size:12px">${v.rows.length} sections found${sk.nowork?`, ${sk.nowork} "no work" rows left out`:''}${sk.ramp?`, ${sk.ramp} ramp rows left out`:''}${sk.noqty?`, ${sk.noqty} rows with no quantity left out`:''}</span></h4><div style="padding:10px 12px">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input class="inp" data-rvname="${vi}" value="${esc(v.name)}" style="min-width:220px"><span class="mut" style="font-size:12px">${keep} of ${v.rows.length} ticked</span><span class="sp"></span>
-      <button class="btn" data-rvuse="${vi}">Use for this session</button>${isAdmin()?`<button class="btn pri" data-rvsave="${vi}">Save for everyone</button>`:''}<button class="btn" data-rvdrop="${vi}">Discard</button></div>
+      <button class="btn" data-rvuse="${vi}">Use for this session</button>${perm('settings')?`<button class="btn pri" data-rvsave="${vi}">Save for everyone</button>`:''}<button class="btn" data-rvdrop="${vi}">Discard</button></div>
     <p class="mut" style="font-size:12px;margin:0 0 6px">Untick anything that is not real work, and fix a route that is wrong. <b>SR / US</b> are treated the same; only <b>IR</b> (interstate) matters, and plans that show just a number (like 260035) are guessed.</p>
     <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th></th><th>County</th><th>Route</th><th>From</th><th>To</th><th>Location</th><th>Compared with built-in</th></tr></thead><tbody>${v.rows.map((r,ri)=>`<tr${r.keep?'':' style="opacity:.45"'}><td><input type="checkbox" data-rv="${vi}.${ri}.keep" ${r.keep?'checked':''}></td><td>${esc(r.cty)}</td>
       <td><input class="inp" style="width:78px" data-rv="${vi}.${ri}.route" value="${esc(r.route)}">${r.guess?' <span class="mut" title="Route type guessed from the number">?</span>':''}</td>
@@ -1257,7 +1292,7 @@ function dlsRevHTML(){let h='';
   return h}
 function dlsPlanSetsHTML(){const sv=Object.entries((SET&&SET.dlsSets)||{}),ss=Object.entries(DL.sets||{});
   if(!sv.length&&!ss.length)return '';
-  return `<div class="tw" style="margin:10px 0 0"><table><thead><tr><th>Plan</th><th>Sections</th><th>Where</th><th></th></tr></thead><tbody>${sv.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>Saved for everyone</td><td>${isAdmin()?`<button class="btn" data-rvdel="${esc(k)}">Remove</button>`:''}</td></tr>`).join('')}${ss.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>This session only</td><td><button class="btn" data-rvdels="${esc(k)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`}
+  return `<div class="tw" style="margin:10px 0 0"><table><thead><tr><th>Plan</th><th>Sections</th><th>Where</th><th></th></tr></thead><tbody>${sv.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>Saved for everyone</td><td>${perm('settings')?`<button class="btn" data-rvdel="${esc(k)}">Remove</button>`:''}</td></tr>`).join('')}${ss.map(([k,x])=>`<tr><td>${esc(x.name)}</td><td>${(x.rows||[]).length}</td><td>This session only</td><td><button class="btn" data-rvdels="${esc(k)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`}
 function renderDls(){const app=$('#app');if(ME&&ME.role==='viewer'){U.page='tracker';render();return}
   const {out,orphan}=dlsPairs();
   app.innerHTML=`<div class="sumh"><h2>DLS Fixer</h2><span class="mut" style="font-size:12px">Checks DLS reports against their GPS (KML) files and ODOT TIMS. Your original files are never changed.</span><span class="sp"></span><button class="btn" data-sumback="1">← Back to tracker</button></div>
@@ -1274,7 +1309,7 @@ function renderDls(){const app=$('#app');if(ME&&ME.role==='viewer'){U.page='trac
   <div class="box" style="margin-bottom:12px"><h4>2. Run</h4><div style="padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
    <button class="btn pri" id="dlrun" ${out.length&&!DL.running?'':'disabled'}>${DL.running?'Working…':'Check '+out.length+' report'+(out.length===1?'':'s')}</button><span class="mut" id="dlstat" style="font-size:12px"></span></div></div>
   <div id="dlres">${dlsResultsHTML()}</div>
-  ${isAdmin()?`<details class="box" style="margin-top:12px"><summary style="padding:10px 12px;cursor:pointer;font-weight:600">Extra plan limits (admin)</summary><div style="padding:12px"><p class="mut" style="font-size:12px;margin:0 0 6px">The contract plan limits are built in (D3 260070, D4 260035, D6 260038, D11 250450 and the D6 priority list). Add new sections or work orders here, one per line: <b>county, route, from SLM, to SLM, from description, to description</b> (e.g. <code>MAR, SR 95, 0.45, 13.1, Project limit, Enter Marion</code>). They are added to the built-in list for everyone.</p><textarea id="dlplan" rows="6" style="width:100%;font-family:monospace;font-size:12px">${esc((SET&&SET.dlsPlan)||'')}</textarea><div style="margin-top:6px"><button class="btn" id="dlplansave">Save extra plan limits</button></div></div></details>`:''}
+  ${perm('settings')?`<details class="box" style="margin-top:12px"><summary style="padding:10px 12px;cursor:pointer;font-weight:600">Extra plan limits (admin)</summary><div style="padding:12px"><p class="mut" style="font-size:12px;margin:0 0 6px">The contract plan limits are built in (D3 260070, D4 260035, D6 260038, D11 250450 and the D6 priority list). Add new sections or work orders here, one per line: <b>county, route, from SLM, to SLM, from description, to description</b> (e.g. <code>MAR, SR 95, 0.45, 13.1, Project limit, Enter Marion</code>). They are added to the built-in list for everyone.</p><textarea id="dlplan" rows="6" style="width:100%;font-family:monospace;font-size:12px">${esc((SET&&SET.dlsPlan)||'')}</textarea><div style="margin-top:6px"><button class="btn" id="dlplansave">Save extra plan limits</button></div></div></details>`:''}
   <div style="height:50px"></div>`;
   $('#dlpick').onclick=()=>$('#dlf').click();
   $('#dlf').onchange=async e=>{for(const f of e.target.files){const k=dlsBase(f.name);if(/\.kml$/i.test(f.name))DL.kml[k]=await f.text();else if(/\.xlsx$/i.test(f.name))DL.files[k]={name:f.name,file:f};else toast(f.name+': only .xlsx and .kml files')}renderDls()};
