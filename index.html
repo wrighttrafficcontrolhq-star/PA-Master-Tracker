@@ -80,7 +80,7 @@ td input,td select{padding:3px 5px;font-size:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:block;text-align:left;width:100%}.tile .k{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
 button.tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;font:inherit;color:inherit;cursor:pointer}button.tile:hover{border-color:var(--acc)}.tile .n{font-size:26px;font-weight:800;margin:4px 0}.tile .s{font-size:11px;color:var(--mut)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap;align-items:center}.tab{background:transparent;border:0;border-bottom:2px solid transparent;padding:9px 12px;font-weight:700;color:var(--mut);display:flex;gap:6px;align-items:center}
-.tab.on{color:var(--text);border-bottom-color:var(--acc);background:var(--panel)}
+.tab{border-radius:8px;border-bottom-color:transparent!important;margin-bottom:6px}.tab:hover{background:var(--accs);color:var(--text)}.tab.on{color:#fff;background:var(--acc)}.tab.on .mut{color:#fff;opacity:.85}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.box h4{margin:0;padding:10px 12px;font-size:11px;letter-spacing:.04em;color:var(--mut);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
 .box .lst{max-height:250px;overflow:auto}.li{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer}.li:hover{background:var(--accs)}.li .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.li .rt .chip{white-space:nowrap}.li.hl-due{background:rgba(34,197,94,.12);box-shadow:inset 3px 0 var(--good)}.li.hl-soon{background:rgba(250,204,21,.09);box-shadow:inset 3px 0 var(--warn)}.li .g{flex:1;min-width:0}.li small{display:block;color:var(--mut);font-size:10.5px}
@@ -617,7 +617,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.33',APP_D='Dec 11, 2026';
+const APP_V='1.35',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
