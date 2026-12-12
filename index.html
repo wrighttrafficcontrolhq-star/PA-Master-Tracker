@@ -23,7 +23,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 svg.i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-2px}
 [hidden]{display:none!important}
-.ulink{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}.ulink:hover{color:var(--acc,#f97316)}.mvq{margin-left:6px;opacity:.55;vertical-align:middle}.mvq:hover{opacity:1}.regsel{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:600;font-family:inherit}</style>
+.ulink{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}.ulink:hover{color:var(--acc,#f97316)}.mvq{margin-left:6px;opacity:.55;vertical-align:middle}.mvq:hover{opacity:1}.regsel{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:600;font-family:inherit}.sstrip{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:10px 0;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px}.sstrip .sp{flex:1}.si{color:var(--mut);white-space:nowrap}.si b{color:var(--text);font-size:14.5px;margin-right:2px}.si.w b,.si.w{color:var(--warn)}.si.b,.si.b b{color:var(--bad)}.si.g{color:var(--good)}
+#pane td.mono .ulink b{font-size:15px;font-weight:700;letter-spacing:.2px}
+#pane tbody td{padding-top:9px;padding-bottom:9px}
+.frow th{background:var(--panel2)!important}.frow input,.frow select{opacity:.7;font-size:11.5px;background:transparent;border-color:transparent}.frow input:hover,.frow select:hover,.frow input:focus,.frow select:focus{opacity:1;border-color:var(--line)}
+.dwrap{position:relative;display:inline-block}.dsm{width:116px;font-size:12.5px;padding:4px 6px;border:1px solid transparent;background:transparent;color:var(--text)}.dsm:hover,.dsm:focus{border-color:var(--line);background:var(--panel2)}.dsm::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}.dsm.empty{color:transparent}.dsm.empty:focus{color:var(--text)}.dph{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none;font-size:12.5px;opacity:.6}.dsm:focus+.dph{display:none}
+</style>
 <style>
 .hide{display:none!important}.mono{font-family:var(--mono)}.mut{color:var(--mut)}
 .btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-weight:600;font-size:12px;white-space:nowrap}
@@ -347,6 +352,7 @@ function attnHTML(st){const items=[];
   const box=(list,title,icon,oKey,aKey,tag)=>{if(!list.length)return '';const crit=list.filter(x=>x.s===0).length,open=!!U[oKey],show=U[aKey]?list:list.slice(0,8);
     return `<div class="box attn" style="margin:10px 0"><h4 style="cursor:pointer;padding:8px 12px" data-attnopen="${tag}" aria-expanded="${open}"><span>${ic(icon)} ${title} (${list.length})${crit?` · <span style="color:var(--bad)">${crit} urgent</span>`:''}</span><span style="display:flex;gap:8px;align-items:center">${open&&list.length>8?`<button class="btn sm" data-attn="${tag}">${U[aKey]?'Show less':'Show all '+list.length}</button>`:''}<button class="btn sm" data-attnopen="${tag}">${open?'Hide':'View'}</button></span></h4>${open?`<div class="lst" style="max-height:none">${show.map(x=>`<div class="li" data-edit="1" data-c="${x.c}" data-i="${esc(x.r.id)}">${tagOf(x.r.office)}<div class="g">${esc(x.kind)} <b>${esc(x.main)}</b></div><span class="chip ${x.cls}">${esc(x.sub)}</span></div>`).join('')}</div>`:''}</div>`};
   const nothing=!items.length&&!cit.length?'<div class="banner" style="border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)">\u2713 Nothing needs attention right now.</div>':'';
+  window.__attnN={n:items.length+cit.length,u:items.filter(x=>x.s===0).length+cit.filter(x=>x.s===0).length};
   return nothing+box(items,'VEHICLES / EQUIPMENT','warn','attnOpen','attnAll','a')+box(cit,'CERTIFICATIONS EXPIRING','ok','certOpen','certAll','c')}
 /* ---------- reports (print or CSV) ---------- */
 const yn=v=>v?'Yes':'No';
@@ -610,7 +616,7 @@ const ROLE_NOTE='';
 
 /* ---------- main render ---------- */
 /* ---------- version ---------- */
-const APP_V='1.31',APP_D='Dec 11, 2026';
+const APP_V='1.32',APP_D='Dec 11, 2026';
 let NEWV=false;
 async function checkVersion(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&String(j.v)!==APP_V&&!NEWV){NEWV=true;showNewV(j.v)}}catch{}}
 function showNewV(v){if($('#nvb'))return;const d=document.createElement('div');d.id='nvb';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px';
@@ -637,6 +643,8 @@ function stats(){const ov=S.offices.filter(o=>allowed(o.id)&&inOff(o.id)).map(o=
   return{cr:S.crews.filter(inT('sched')),ve:S.vehicles.filter(inT('veh')),gs:S.gsf.filter(inT('gsf')).filter(g=>!isBS(g)),bs:S.gsf.filter(inT('gsf')).filter(isBS),eq:S.equipment.filter(inT('gsf')),pe:S.people.filter(inT('pers')),inv:S.inventory.filter(inT('inv'))}}
 const filled=c=>nm(c.lead)&&nm(c.lead).toLowerCase()!=='unassigned';
 const SCR={k:''};
+function fitTable(){const ws=$$('#pane > .tw');if(ws.length!==1||window.innerWidth<700){ws.forEach(w=>w.style.maxHeight='');return}const w=ws[0];w.style.maxHeight='';const top=w.getBoundingClientRect().top;w.style.maxHeight=Math.max(420,window.innerHeight-top-20)+'px'}
+window.addEventListener('resize',()=>{try{fitTable()}catch(e){}});
 function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary'){renderSummary();return}if(U.page==='settings'){renderSettings();return}if(U.page==='dls'){renderDls();return}if(U.page==='cal'){renderCal();return}const y=window.scrollY,scKey=U.tab+'|'+(U.office||''),sc=SCR.k===scKey?$$('#pane .tw').map(e=>[e.scrollTop,e.scrollLeft]):[];const vis=S.offices.filter(o=>allowed(o.id));
   if(U.office!=='all'&&!(String(U.office).startsWith('r:')?vis.some(o=>regOf(o.id)===U.office.slice(2)):vis.find(o=>o.id===U.office)))U.office='all';
   const st=stats();
@@ -675,8 +683,11 @@ function render(){const app=$('#app');if(!app||!ME)return;if(U.page==='summary')
   const vt=tabs.filter(t=>tOn(t[0]==='eq'?'gsf':t[0]));if(vt.length&&!vt.some(t=>t[0]===U.tab))U.tab=vt[0][0];
   const tabbar=`<div class="tabs" role="tablist">${vt.map(t=>`<button class="tab ${U.tab===t[0]?'on':''}" role="tab" data-tab="${t[0]}">${ic(t[1])} ${t[2]} <span class="mut">(${t[3]})</span></button>`).join('')}<span class="sp"></span><span class="mut" style="font-size:11px">${ic('pencil')} Click any cell to edit inline</span></div>`;
   const banner=dbMode==='local'?'<div class="banner">Preview mode: changes are saved in this browser only. Open the published page to save for everyone.</div>':'';
-  app.innerHTML=banner+pills+svRow()+attnHTML(st)+cards+tiles+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,eq:vEq,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
-  applyCustomCols();applyHidden();applySort();applyColFilters();$$('#pane table').forEach(t=>{if(t.tHead&&t.tHead.querySelector('.frow'))t.style.setProperty('--hh',t.tHead.rows[0].offsetHeight+'px')});window.scrollTo(0,y);$$('#pane .tw').forEach((e,i)=>{if(sc[i]){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]}});SCR.k=scKey;saveView()}
+  const ah=attnHTML(st),an=window.__attnN||{n:0,u:0};
+  const sI=(l,v,c)=>`<span class="si${c?' '+c:''}"><b>${v}</b> ${l}</span>`;
+  const strip=`<div class="sstrip">${tOn('sched')?sI('crews filled',crF+'/'+crT):''}${tOn('veh')?sI('vehicles',ve.length)+sI('unassigned',un):''}${tOn('gsf')?sI('GSF sets',gs.length/2):''}${tOn('inv')&&lowT?sI('low stock',lowT,'w'):''}${tOn('pers')?sI('staff',pe.length):''}<span class="sp"></span>${an.n?`<span class="si ${an.u?'b':'w'}"><b>${an.n}</b> need attention${an.u?' \u00b7 '+an.u+' urgent':''}</span>`:'<span class="si g">\u2713 Nothing needs attention</span>'}<button class="btn sm" data-sumtoggle="1" aria-expanded="${!!U.sumOpen}">${U.sumOpen?'Hide details \u25b4':'Details \u25be'}</button></div>`;
+  app.innerHTML=banner+pills+svRow()+strip+`<div id="sumdetail"${U.sumOpen?'':' hidden'}>${ah+cards+tiles}</div>`+tabbar+`<div id="pane">${({sched:vSched,veh:vVeh,gsf:vGsf,eq:vEq,inv:vInv,pers:vPers})[U.tab](st)}</div><div style="height:50px"></div>`;
+  fitTable();applyCustomCols();applyHidden();applySort();applyColFilters();$$('#pane table').forEach(t=>{if(t.tHead&&t.tHead.querySelector('.frow'))t.style.setProperty('--hh',t.tHead.rows[0].offsetHeight+'px')});window.scrollTo(0,y);$$('#pane .tw').forEach((e,i)=>{if(sc[i]){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]}});SCR.k=scKey;saveView()}
 
 /* ---------- views ---------- */
 const plus=(c,l='Add')=>`<button class="btn sm" data-add="${c}">${ic('plus')} ${l}</button>`;
@@ -719,8 +730,8 @@ function vVeh(st){const all=st.ve;const F={all:()=>true,asg:v=>v.status==='Assig
   <div class="tw"><table><thead><tr><th>Office</th><th>Vehicle</th><th>Inspection</th><th>Roads</th><th>Verizon</th><th>License Plate #</th><th>Insurance Card</th><th>Registration</th><th>Status</th><th>Spare Keys</th><th>Notes</th><th>Edit</th></tr></thead><tbody>
   ${rows.map(v=>{const i=inspInfo(v.insp);return `<tr><td>${sel('vehicles',v.id,'office',v.office,officeOpts())}</td><td class="mono"><button class="ulink" data-edit="1" data-c="vehicles" data-i="${esc(v.id)}" title="Click to edit"><b>${esc(v.unit)}</b></button>${can('add')&&can('del')?`<button class="ico mvq" data-move="vehicles|${esc(v.id)}" title="Move to Field Equipment or GSF" aria-label="Move">${ic('build')}</button>`:''}</td><td><span class="chip ${i.cls}" tabindex="0" style="cursor:text" data-ed="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="insp" data-t="text" title="Click to edit">${esc(i.label)}</span></td>
    <td>${tg('vehicles',v.id,'roads',v.roads)}</td><td>${tg('vehicles',v.id,'verizon',v.verizon)}</td><td class="mono">${ed('vehicles',v.id,'plate',v.plate)}</td>
-   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="ins" value="${esc(v.ins)}"${expStyle(v.ins)} aria-label="Insurance card date"> <button class="ico" style="color:var(--${v.ins?'good':'bad'})" data-dtg="vehicles|${esc(v.id)}|ins" title="${v.ins?'Click to clear the date':'Click to pick a date'}">${ic(v.ins?'ok':'no')}</button></td>
-   <td><input type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="reg" value="${esc(v.reg)}"${expStyle(v.reg)} aria-label="Registration date"> <button class="ico" style="color:var(--${v.reg?'good':'bad'})" data-dtg="vehicles|${esc(v.id)}|reg" title="${v.reg?'Click to clear the date':'Click to pick a date'}">${ic(v.reg?'ok':'no')}</button></td>
+   <td><span class="dwrap"><input class="dsm${v.ins?'':' empty'}" type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="ins" value="${esc(v.ins)}"${expStyle(v.ins)} aria-label="Insurance card date">${v.ins?'':'<span class="dph">Set date</span>'}</span> <button class="ico" style="color:var(--${v.ins?'good':'bad'})" data-dtg="vehicles|${esc(v.id)}|ins" title="${v.ins?'Click to clear the date':'Click to pick a date'}">${ic(v.ins?'ok':'no')}</button></td>
+   <td><span class="dwrap"><input class="dsm${v.reg?'':' empty'}" type="date" data-ch="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="reg" value="${esc(v.reg)}"${expStyle(v.reg)} aria-label="Registration date">${v.reg?'':'<span class="dph">Set date</span>'}</span> <button class="ico" style="color:var(--${v.reg?'good':'bad'})" data-dtg="vehicles|${esc(v.id)}|reg" title="${v.reg?'Click to clear the date':'Click to pick a date'}">${ic(v.reg?'ok':'no')}</button></td>
    <td>${sel('vehicles',v.id,'status',v.status,['Assigned','Unassigned','Transferring','OOS'])}<span style="color:${sc[v.status]}">●</span></td><td>${v.spare?ic('key')+' Yes':'No'} <button class="ico" data-tg="1" data-c="vehicles" data-i="${esc(v.id)}" data-f="spare" title="Toggle spare keys">↻</button></td><td>${ed('vehicles',v.id,'notes',v.notes)}</td><td>${editBtn('vehicles',v.id)}</td></tr>`}).join('')}</tbody></table></div>`}
 function vGsf(st){const F={all:()=>true,asg:g=>g.status==='Assigned',un:g=>g.status==='Unassigned',tr:g=>g.status==='Transferring',oos:g=>g.status==='OOS'};
   const g=(U.gf==='bs'?st.bs:st.gs.filter(F[U.gf]||F.all)).filter(x=>hit(x.unit,x.details,x.imei,OFFN(x.office),crewLabel(x.office,x.crew)));
@@ -846,6 +857,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ed]
   if(d.sday){U.sd=d.sday;render();return}
   if(d.sdtoday){U.sd='';U.sw='';render();return}
   if(t.id==='ocsum'){U.page='summary';render();window.scrollTo(0,0);return}
+  if(d.sumtoggle){U.sumOpen=!U.sumOpen;render();return}
   if(d.offtoggle){const L=$('#offlist');if(L){L.hidden=!L.hidden;t.setAttribute('aria-expanded',String(!L.hidden));if(!L.hidden){const q=$('#offq');q.value='';$$('.offi',L).forEach(x=>x.hidden=false);q.focus()}}return}
   if(d.move){const [mc,mi]=d.move.split('|');moveToEq(mc,mi);return}
   if(d.skadd){skPop(d.skadd,t);return}
